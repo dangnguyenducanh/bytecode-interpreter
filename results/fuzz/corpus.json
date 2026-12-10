@@ -1,0 +1,14 @@
+{
+ "fuzz_compile": {
+  "raw_files": 791,
+  "raw_bytes": 665916,
+  "min_files": 664,
+  "min_bytes": 513580
+ },
+ "fuzz_vm": {
+  "raw_files": 1137,
+  "raw_bytes": 585971,
+  "min_files": 947,
+  "min_bytes": 460187
+ }
+}
