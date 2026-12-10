@@ -155,7 +155,7 @@ Every `.out`/`.err` was produced by `make bless` and then read against its progr
 
 - Total **7.569 CPU-hours of the 8**, so there was no room for a re-run, and none was needed: **no crash was found**, so no `tests/regress/fuzz_*` file exists.
 - Coverage points of `fuzz_compile` stopped growing at 276 s (719), of `fuzz_vm` at 2,896 s (1,247); later hours added only features.
-- Replayed minimized corpora: 91.3 % of the lines of `src/` without `main.c` (`fuzz_compile` alone 29.7 %, `fuzz_vm` alone 91.2 %); with golden suite, unit tests and CLI runs added: 97.0 % of `src/` and `src/tw/` (120 of 4,027 lines missed; before 96.4 %).
+- Replayed minimized corpora: 92.6 % of the lines of `src/` without `main.c` (`fuzz_compile` alone 58.1 %, `fuzz_vm` alone 92.6 %; region coverage 91.3 % and 29.7 %); with golden suite, unit tests and CLI runs added: 97.0 % of `src/` and `src/tw/` (120 of 4,027 lines missed; before 96.4 %).
 - The wall time of a `-fork=2` run exceeds `-max_total_time` by a few seconds (wrapping up), the numbers above are the wall time libFuzzer prints.
 
 ### Decisions (additions)
