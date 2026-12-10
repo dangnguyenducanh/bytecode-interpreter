@@ -1,2 +1,2 @@
-# tools/gc_check.py (build/release/tarn --stats); host load average 30.34375
-garbage program: 24 collections, 29329999 bytes freed (28.0x the first threshold), gc time 9.5 ms, peak heap 6358920 bytes, heap at exit 4841360 bytes -> bounded
+# tools/gc_check.py (build/release/tarn --stats); host load average 65.5625
+garbage program: 24 collections, 29329999 bytes freed (28.0x the first threshold), gc time 26.2 ms, peak heap 6358920 bytes, heap at exit 4841360 bytes -> bounded

@@ -41,13 +41,13 @@ Target CV bullet (placeholders stay unfilled until measured, see section 9):
 | D11 | Call depth limit 1000 (`stack overflow` runtime error), same in all implementations. | Deterministic; Python ref runs in a thread with a big stack and `setrecursionlimit`. |
 | D12 | Globals are resolved **at compile time to array slots** (name to u16 index; slot starts UNDEFINED; read of UNDEFINED is the runtime error `undefined variable 'x'`). | Faster than hashed globals, same observable behaviour as a dict lookup in the tree-walkers. |
 | D13 | Baseline VM: 16-byte tagged `Value`, `switch` dispatch, hash lookups for fields/methods. Optimizations are **compile-time toggles** (`TARN_COMPUTED_GOTO`, `TARN_NANBOX`, `TARN_INLINE_CACHE`), each landed as its own commit with before/after in PERF_LOG.md; a 2^3 ablation is reported. | Honest before/after and a baseline that stays reproducible. |
-| D14 | Baselines: `python3` = swecy CPython 3.11.18; Lua = swecy `lua` 5.5.0 (conda-forge build, PUC-Rio, not LuaJIT). Versions and the build flags that can be read are printed into `results/env.txt`. | Orchestrator note; only locally available. |
+| D14 | Baselines: `python3` = the conda environment's CPython 3.11.18; Lua = its `lua` 5.5.0 (conda-forge build, PUC-Rio, not LuaJIT). Versions and the build flags that can be read are printed into `results/env.txt`. | Only what is installed locally can be compared. |
 | D15 | `tarn-tw` (C tree-walker, shared runtime, GC disabled, per-call frames freed on return when no closure can capture them) is built so that [X] compares like with like. If it cannot be finished, [X] is reworded (section 9). | The Python tree-walker is 50-200× slower than any C VM purely because of Python; quoting that as "faster than my tree-walker" would mislead. |
 | D16 | Profiling: callgrind (valgrind from conda-forge into project-local `.tools/`; if it does not run on this CPU, fall back to gprof `-pg` plus a built-in opcode and opcode-pair histogram, `TARN_STATS` build). | `perf` is blocked on this host. |
 | D17 | Build system: plain `Makefile` with out-of-tree variants `build/<variant>/`; no CMake. | One file, readable in an interview. |
 | D18 | Inline-cache key is a **monotonic `shape_id`** stored in the record object, not the record pointer. | A freed record's address can be reused by a new one (record declared in a loop); a pointer key would give a stale hit. A regression test is required. |
 | D19 | A program's own line numbers in errors: the line of the token that introduces the operation (operator, `(`, `[`, `.`, name token for a variable). | Cheap in a single-pass compiler: capture the token's line before parsing the right operand. |
-| D20 | Fuzzing CPU budget 8 h in total (section 8). | Orchestrator note. |
+| D20 | Fuzzing CPU budget 8 h in total (section 8). | My own time budget for this project. |
 
 Language limits that exist only in C (not language semantics, tested in `tests/c/`): 256 locals per function, 256 upvalues, 65 536 constants per function, 65 536 globals, jump offsets u16 (`too much code to jump over`), heap limit option.
 
@@ -205,7 +205,7 @@ flowchart LR
 | `main.c` | CLI: `tarn [--dis] [--trace] [--gc-stress] [--gc-log] [--stats] [--heap-limit-mb N] FILE` (`FILE` = `-` is stdin). |
 | `tw/` (M8) | `ast.[ch]`, `parse_ast.c` (Pratt parser building an AST, same rule table shape), `eval.c`, `main_tw.c`; reuses `value`, `object`, `table`, `builtins`. |
 
-Every source file starts with a header comment (purpose, invariants, <= 10 lines): the owner reads these in interviews.
+Every source file starts with a header comment (purpose, invariants, <= 10 lines): I must be able to explain every file in an interview.
 
 ### 4.2 Bytecode and VM (own design, ideas from Crafting Interpreters ch. 14-26)
 
@@ -280,7 +280,7 @@ No external datasets. Inputs are programs written for this project.
 | Fuzz seeds | `fuzz/seeds/` copied from golden (<= 1 MB) | public-domain own files; `fuzz/tarn.dict` keywords/operators. |
 | Benchmarks | `bench/tarn/*.tarn`, `bench/lua/*.lua`, `bench/py/*.py` | I write all three versions with the same algorithm, same output (checksum). |
 
-Licences: all own work (MIT). Tools: clang/LLVM (Apache-2.0 with LLVM exception), CPython (PSF), Lua (MIT). Reachability checked from this host now: conda-forge, PyPI, lua.org, craftinginterpreters.com, llvm.org, gcc.gnu.org all respond; `lua` 5.5.0 and clang 23.1.7 with libFuzzer/ASan/UBSan/llvm-cov are in the `swecy` env; a test compile with `-fsanitize=fuzzer,address,undefined` finds a planted bug in < 1 s; valgrind 3.28 is on conda-forge (installed project-locally in M7 if needed); no `perf` (D16).
+Licences: all own work (MIT). Tools: clang/LLVM (Apache-2.0 with LLVM exception), CPython (PSF), Lua (MIT). Reachability checked from this host now: conda-forge, PyPI, lua.org, craftinginterpreters.com, llvm.org, gcc.gnu.org all respond; `lua` 5.5.0 and clang 23.1.7 with libFuzzer/ASan/UBSan/llvm-cov are in the conda environment; a test compile with `-fsanitize=fuzzer,address,undefined` finds a planted bug in < 1 s; valgrind 3.28 is on conda-forge (installed project-locally in M7 if needed); no `perf` (D16).
 
 ---
 
@@ -322,7 +322,7 @@ lexer 15, expressions 25, statements/control flow 20, functions and closures 25 
 | M6 | Fuzzing: `fuzz_compile`, `fuzz_vm` harnesses, seeds, dictionary, `run_fuzz.sh`; campaign | Harnesses build and a 5-minute smoke on each is clean (counts toward the 8 h); campaign per section 8; report numbers from the logs; any crash is fixed, gets a regression test in `tests/regress/`, and is listed in the README. |
 | M7 | Benchmarks, baselines, profile, 3 optimizations, PERF_LOG.md | Seven benchmarks (section 9.1) give identical output in Tarn, Lua, CPython; protocol of 9.2; profile output saved in `results/profile/`; each of NaN-boxing, computed goto, inline cache lands in its own commit with a PERF_LOG entry (hypothesis, profile evidence, change, before/after table, verdict, including regressions or no-ops); all golden tests still pass in every variant; ablation table complete. |
 | M8 | `tarn-tw` | Passes >= 95 % of the golden suite *by name list* in PROGRESS.md (remaining failures explained) and 100 % of the benchmarks' outputs. If not met by the end of Step 3, drop it, reword [X] (section 9.3). |
-| M9 | README, final results | Every number from a file in `results/` with the command that produced it; sections as TEAM_RULES 7; Mermaid architecture; key plot embedded; "What didn't work" with numbers; reproduce steps with generic commands. |
+| M9 | README, final results | Every number from a file in `results/` with the command that produced it; sections: results table first, architecture diagram, key plot, method, what did not work, reproduce, limits; Mermaid architecture; key plot embedded; "What didn't work" with numbers; reproduce steps with generic commands. |
 
 ---
 
@@ -379,7 +379,7 @@ Results table (README and `results/summary.md`): `benchmark | size | implementat
 - CPU: cores 3 and 4 only. Builds `make -j2`; test runners use 2 workers under `taskset -c 3,4`; timing runs use core 3 only and nothing else heavy of mine runs meanwhile; fuzz uses both cores and nothing else runs.
 - RAM <= 12 GB (fuzz `-rss_limit_mb=2048`; `tarn-tw` full-size runs checked to stay under 4 GB RSS with `/usr/bin/time -v`); disk <= 15 GB (builds < 300 MB, corpora < 300 MB, valgrind prefix < 500 MB).
 - Long jobs (> 2 min): `setsid nohup ... > logs/NAME.log 2>&1 &`, poll; PROGRESS.md names any job intentionally left running across steps (the campaign in Step 4 finishes inside the step).
-- No GPU, no LLM, no network except package downloads from conda-forge/PyPI.
+- No GPU, no network except package downloads from conda-forge/PyPI.
 - Docker: not used.
 
 ---
