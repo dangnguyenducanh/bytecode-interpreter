@@ -136,3 +136,34 @@ Every `.out`/`.err` was produced by `make bless` and then read against its progr
 - strbuild part (a) is O(n^2) in Tarn and Lua (copy on each `+`) and amortized O(n) in CPython (in-place append at reference count 1); the README must say so.
 - `results/profile/` shows the baseline VM; the optimized builds were not re-profiled.
 - Step 4 notes: nothing of mine runs in the background; `build/`, `logs/`, `corpora/`, `private/`, `.tools/` are gitignored; the fuzz harnesses build with the final defaults; the fuzz budget used so far is 0.52 CPU-h plus about 0.001 for the 20 000-input checks above. `tools/run_all_bench.sh` is the one documented command for every timing CSV. Do not rebuild `build/NAME/` while a timing series runs.
+
+## Step 4 report (fuzz campaign, README, final numbers; M6 campaign, M9)
+
+### What was done
+- Parser campaign: `fuzz/run_fuzz.sh fuzz_compile 9000` (cores 3,4, `-fork=2`), started 15:05, ended 17:36 on the final code (build/fuzz binaries built from the Step 3 sources, nothing under `src/` or `fuzz/` changed afterwards). Log kept as `results/fuzz/campaign_fuzz_compile.log`.
+- VM campaign: `fuzz/run_fuzz.sh fuzz_vm 3600`, 18:32 to 19:33. Log `results/fuzz/campaign_fuzz_vm.log`. Both ran with no timing job and no other job of mine alive.
+- `python tools/fuzz_report.py --minimize`, `--coverage` and without flags wrote `results/fuzz/corpus.json`, `results/fuzz/coverage.txt` and `results/fuzz.md`.
+- README written (results table first, Mermaid architecture, speedup and ablation plots, language tour from `examples/tour.tarn`, method, "What didn't work", reproduce, limits, CV bullet); DESIGN.md section 15 (20 interview questions). Every number in them was checked against `results/` (the GC bound line, the differential totals 26,000 + 6,499 + 5,999 = 38,498, opcode count 54, line counts, PERF_LOG percentages).
+- Clean clone check: `git clone` into a scratch directory, `make check CORES=3,4 JOBS=2` green in 22 s (pytest 90 passed, golden 284/284 on `ref`, `tarn`, `tarn-tw`, unit 406,162 checks x 4, GC bound, difftest smoke 200 on both C implementations, number format md5 equal).
+
+### Numbers
+| run | wall s | CPU-h (x2 cores) | executions | cov | ft | corpus (end / minimized) | crash/timeout/oom |
+|---|---|---|---|---|---|---|---|
+| fuzz_compile campaign | 9057 | 5.032 | 225,022,753 | 719 | 4585 | 1037 / 664 | 0/0/0 |
+| fuzz_vm campaign | 3638 | 2.021 | 24,525,975 | 1247 | 6930 | 1405 / 947 | 0/0/0 |
+| smoke runs (Step 2) and the voided first fuzz_vm smoke | 314 + 315 + 301 | 0.516 | | | | | |
+
+- Total **7.569 CPU-hours of the 8**, so there was no room for a re-run, and none was needed: **no crash was found**, so no `tests/regress/fuzz_*` file exists.
+- Coverage points of `fuzz_compile` stopped growing at 276 s (719), of `fuzz_vm` at 2,896 s (1,247); later hours added only features.
+- Replayed minimized corpora: 91.3 % of the lines of `src/` without `main.c` (`fuzz_compile` alone 29.7 %, `fuzz_vm` alone 91.2 %); with golden suite, unit tests and CLI runs added: 97.0 % of `src/` and `src/tw/` (120 of 4,027 lines missed; before 96.4 %).
+- The wall time of a `-fork=2` run exceeds `-max_total_time` by a few seconds (wrapping up), the numbers above are the wall time libFuzzer prints.
+
+### Decisions (additions)
+| # | Decision | Reason |
+|---|----------|--------|
+| D41 | `fuzz_compile` ran 9000 s and `fuzz_vm` 3600 s as planned in SPEC 8; [H] = 5.03 CPU-hours (parser) and the CV bullet quotes 7 CPU-hours for both targets. | The bullet then matches the table in `results/fuzz.md` exactly. |
+| D42 | The CV bullet uses [X] = 1.4x and names `loops` (0.8x) in the README text; the one-line bullet keeps the geometric mean and the benchmark list. | SPEC 9.3 wording rule; the regression on `loops` is the honest part. |
+| D43 | No attempt to fuse loop instructions after Step 3. | It would change numbers that were measured at full size over an hour; the README says it was not built and why. |
+
+### Notes
+- No background job is running, no Docker container, volume or image was created in this repo. `build/`, `logs/`, `corpora/`, `private/` (empty `crashes/`), `.tools/` are gitignored; the largest tracked file is 52 KB (`SPEC.md`), `.git` about 5 MB. Nothing is pushed, no GitHub repo was created.
