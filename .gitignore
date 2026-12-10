@@ -1,0 +1,29 @@
+# build / run output
+build/
+logs/
+data/
+private/
+.venv/
+.tools/
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+# fuzzing
+corpora/
+crash-*
+leak-*
+timeout-*
+oom-*
+fuzz-*.log
+# profiling / coverage
+*.profraw
+*.profdata
+callgrind.out.*
+gmon.out
+# misc
+*.o
+*.a
+*.db
+*.swp
+.DS_Store

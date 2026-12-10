@@ -1,0 +1,13 @@
+# Toolchain used for the measurements in the README (conda-forge).
+name: tarn
+channels: [conda-forge]
+dependencies:
+  - python=3.11
+  - clangdev>=18        # clang with libFuzzer, ASan, UBSan; llvm-cov, llvm-profdata
+  - lld
+  - make
+  - lua=5.5             # baseline interpreter for the benchmark comparison
+  - valgrind            # callgrind profiling (optional; gprof is the fallback)
+  - pytest
+  - numpy
+  - matplotlib

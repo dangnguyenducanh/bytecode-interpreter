@@ -1,0 +1,4 @@
+# Tooling only. The Python reference interpreter (ref/tarn_ref) uses the standard library alone.
+pytest>=7
+numpy>=1.24
+matplotlib>=3.7
