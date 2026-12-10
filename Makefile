@@ -1,41 +1,99 @@
-# Tarn build and test driver. Step 1 (language, Python reference, tests) is implemented here;
-# the C targets are added with the C implementation.
-#   make test      everything implemented so far: golden suite on ref + pytest
-#   make check     test + differential smoke (ref vs ref) + number-format self check
-#   make bless     rewrite tests/**/*.out/.err from the reference (review with git diff!)
-#   make gen-report coverage table of the random program generator
-#   make ref-sanity  time of fib(22) on the reference interpreter, written to results/ref_sanity.txt
+# Tarn build and test driver.
+#   make                   build the release VM (build/release/tarn)
+#   make all-variants      release, debug and asan builds, the C unit tests, the number-format tool
+#   make test              golden suite on ref and tarn, C unit tests, pytest
+#   make test-asan-stress  golden suite on the ASan+UBSan build with --gc-stress
+#   make check             test + differential smoke + number-format checks
+#   make bless             rewrite tests/**/*.out/.err from the reference (review with git diff!)
+#   make cov               line coverage of src/ by the golden suite and unit tests (results/coverage.txt)
+#   make fuzz-build        libFuzzer harnesses (build/fuzz/)
+#   make gen-report        coverage table of the random program generator
+#   make ref-sanity        time of fib(22) on the reference interpreter, written to results/ref_sanity.txt
 PY     ?= $(HOME)/miniconda3/envs/swecy/bin/python
+LLVM   ?= $(HOME)/miniconda3/envs/swecy/bin
+CC     := $(LLVM)/clang
 CORES  ?= 3,4
+JOBS   ?= 2
 RUN     = taskset -c $(CORES)
 export PYTHONNOUSERSITE = 1
 
-.PHONY: help test test-golden test-pytest check bless gen-report ref-sanity difftest-smoke fmt-selfcheck
+WARN    = -std=gnu11 -Wall -Wextra -Wno-unused-parameter
+SRC     = $(filter-out src/main.c,$(wildcard src/*.c))
+CFLAGS_release = -O2 -DNDEBUG
+CFLAGS_debug   = -O0 -g -DTARN_TRACE=1
+CFLAGS_asan    = -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all
+CFLAGS_cov     = -O0 -g -fprofile-instr-generate -fcoverage-mapping
+LDFLAGS_asan   = -fsanitize=address,undefined
+LDFLAGS_cov    = -fprofile-instr-generate
+
+.PHONY: help all all-variants test test-golden test-pytest test-c test-asan-stress check bless gen-report \
+        ref-sanity difftest-smoke fmt-selfcheck fmt-c cov fuzz-build clean
+
+all: build/release/tarn
+
+# Each variant builds into build/<variant>/: obj/*.o, tarn, unit (C unit tests), fmt_c.
+# -MMD keeps header dependencies in obj/*.d.
+define VARIANT
+build/$(1)/obj/%.o: src/%.c Makefile
+	@mkdir -p $$(dir $$@)
+	$(CC) $(WARN) $(CFLAGS_$(1)) -MMD -c $$< -o $$@
+build/$(1)/tarn: $$(patsubst src/%.c,build/$(1)/obj/%.o,$(SRC) src/main.c)
+	$(CC) $(LDFLAGS_$(1)) $$^ -o $$@ -lm
+build/$(1)/unit: $$(patsubst src/%.c,build/$(1)/obj/%.o,$(SRC)) tests/c/unit.c
+	$(CC) $(WARN) $(CFLAGS_$(1)) $(LDFLAGS_$(1)) -Isrc $$^ -o $$@ -lm
+build/$(1)/fmt_c: $$(patsubst src/%.c,build/$(1)/obj/%.o,$(SRC)) tools/fmt_c.c
+	$(CC) $(WARN) $(CFLAGS_$(1)) $(LDFLAGS_$(1)) -Isrc $$^ -o $$@ -lm
+endef
+$(foreach v,release debug asan cov,$(eval $(call VARIANT,$(v))))
+-include $(wildcard build/*/obj/*.d)
+
+all-variants: build/release/tarn build/debug/tarn build/asan/tarn build/release/unit build/asan/unit build/release/fmt_c
 
 help:
-	@sed -n '2,7p' Makefile
+	@sed -n '2,11p' Makefile
 
-test: test-golden test-pytest
+test: test-golden test-c test-pytest
 
-test-golden:
-	$(RUN) $(PY) tools/run_golden.py ref
+test-golden: build/release/tarn
+	$(RUN) $(PY) tools/run_golden.py ref tarn --jobs $(JOBS)
 
 test-pytest:
 	$(RUN) $(PY) -m pytest -q ref/tests
 
-difftest-smoke:
-	$(RUN) $(PY) tools/difftest.py --n 200 ref ref
+test-c: build/release/unit build/asan/unit
+	build/release/unit
+	build/release/unit --stress
+	build/asan/unit
+	build/asan/unit --stress
+
+test-asan-stress: build/asan/tarn
+	$(RUN) $(PY) tools/run_golden.py tarn-asan-stress --jobs $(JOBS)
+
+difftest-smoke: build/release/tarn
+	$(RUN) $(PY) tools/difftest.py --n 200 ref tarn
 
 fmt-selfcheck:
 	$(RUN) $(PY) tools/fmt_check.py --selfcheck 100000
 
-check: test difftest-smoke fmt-selfcheck
+fmt-c: build/release/fmt_c
+	$(PY) tools/fmt_check.py --emit 1000000 | build/release/fmt_c | $(PY) tools/fmt_check.py --compare-md5 results/fmt_python.md5
+
+check: test difftest-smoke fmt-selfcheck fmt-c
 
 bless:
 	$(RUN) $(PY) tools/run_golden.py ref --bless
+
+cov: build/cov/tarn build/cov/unit
+	$(PY) tools/coverage.py
+
+fuzz-build:
+	$(PY) tools/fuzz_build.py
 
 gen-report:
 	$(PY) tools/gen_prog.py --report --n 5000 --write tools/GEN_COVERAGE.md
 
 ref-sanity:
 	$(RUN) $(PY) tools/ref_sanity.py
+
+clean:
+	$(RM) -r build

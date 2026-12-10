@@ -12,6 +12,8 @@ print exactly the same text. This tool is the Python side of the check:
         round-trip and shape properties of the Python formatter itself
   tools/fmt_check.py --compare results/fmt_python.txt build/fmt_c.txt
         first differences between two emit files (the C tool writes the same format)
+  tools/fmt_check.py --emit 1000000 | build/release/fmt_c | tools/fmt_check.py --compare-md5 results/fmt_python.md5
+        the C runtime's display form of the same doubles must hash to the committed md5
 
 The doubles come from a seeded generator (default seed 1) that mixes random bit
 patterns (nan, inf, subnormals), integers around the 1e15 switch, short decimals
@@ -103,11 +105,21 @@ def compare(a, b):
     return 1 if bad or extra else 0
 
 
+def compare_md5(path):
+    import hashlib
+
+    want = open(path).read().split()[0]
+    got = hashlib.md5(sys.stdin.buffer.read()).hexdigest()
+    print("C display form md5 %s, expected %s: %s" % (got, want, "OK" if got == want else "MISMATCH"))
+    return 0 if got == want else 1
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--emit", type=int, metavar="N")
     ap.add_argument("--selfcheck", type=int, metavar="N")
     ap.add_argument("--compare", nargs=2, metavar=("A", "B"))
+    ap.add_argument("--compare-md5", metavar="FILE", help="md5 of stdin must equal the md5 in FILE")
     ap.add_argument("--seed", type=int, default=1)
     args = ap.parse_args()
     if args.emit:
@@ -117,7 +129,9 @@ def main():
         return selfcheck(args.selfcheck, args.seed)
     if args.compare:
         return compare(*args.compare)
-    ap.error("give --emit, --selfcheck or --compare")
+    if args.compare_md5:
+        return compare_md5(args.compare_md5)
+    ap.error("give --emit, --selfcheck, --compare or --compare-md5")
 
 
 if __name__ == "__main__":

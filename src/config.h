@@ -1,0 +1,35 @@
+/* config.h: limits and build switches shared by every C file.
+ *
+ * The limits that exist only in C (not language semantics, SPEC section 2) are
+ * checked by the compiler and reported as compile errors, or at call time as
+ * `stack overflow`: 256 locals, 256 upvalues, 65536 constants and 65536
+ * globals per program, 16-bit jump offsets, 65535 items in one list literal.
+ * Build switches (set with -D on the command line, see the Makefile):
+ *   TARN_STEP_LIMIT=1  count instructions and stop at vm.max_steps (fuzzing)
+ *   TARN_TRACE=1       --trace prints every instruction with the stack
+ */
+#ifndef TARN_CONFIG_H
+#define TARN_CONFIG_H
+
+#define FRAMES_MAX 1000      /* call depth besides the script frame (D11) */
+#define STACK_MAX (1 << 18)  /* value stack slots; functions declare how many they need */
+#define LOCALS_MAX 256
+#define UPVALUES_MAX 256
+#define CONSTANTS_MAX 65536
+#define GLOBALS_MAX 65536
+#define NEST_LIMIT 200       /* D10 / D23 */
+#define ARGS_MAX 255
+#define DISPLAY_DEPTH_MAX 16 /* D27 */
+#define STACK_SLACK 8        /* values a function may push beyond what the compiler counted */
+
+#define GC_HEAP_GROW 2
+#define GC_FIRST_THRESHOLD (1024 * 1024)
+
+#ifndef TARN_STEP_LIMIT
+#define TARN_STEP_LIMIT 0
+#endif
+#ifndef TARN_TRACE
+#define TARN_TRACE 0
+#endif
+
+#endif
