@@ -104,8 +104,20 @@ static inline ValueType value_type(Value v) { return v.type; }
 /* Only nil and false are falsy (SPEC 3.3). */
 #define IS_FALSY(v) (IS_NIL(v) || (IS_BOOL(v) && !AS_BOOL(v)))
 
-/* `%` of the language (SPEC 3.3): the C fmod, sign of the dividend. Callers have checked that both are finite and b != 0. */
-static inline double tarn_fmod(double a, double b) { return fmod(a, b); }
+/* `%` of the language (SPEC 3.3): sign of the dividend, exact. Callers have checked that both operands are
+ * finite and b != 0. When both are integers below 2^53 the exact result is the integer remainder, which is
+ * about ten times cheaper than the generic fmod (the profile of `loops` has fmod at 23 % of all instructions).
+ * C's `%` truncates towards zero like fmod, and a zero result keeps the dividend's sign (-4 % 2 is -0). */
+static inline double tarn_fmod(double a, double b) {
+  if (fabs(a) < 9007199254740992.0 && fabs(b) < 9007199254740992.0) {
+    int64_t ia = (int64_t)a, ib = (int64_t)b;
+    if ((double)ia == a && (double)ib == b) {
+      int64_t r = ia % ib;
+      return (r == 0 && a < 0) ? -0.0 : (double)r;
+    }
+  }
+  return fmod(a, b);
+}
 
 typedef struct {
   int count;

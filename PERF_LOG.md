@@ -100,3 +100,21 @@ and errors reported after a cached hit. A deliberate bug (the hit test ignoring 
 `--gc-stress` build of `all`; unit tests pass in all four modes.
 
 **Result and verdict.** Filled in from the ablation series, see "Ablation" below.
+
+## Optimizations beyond the three toggles (always on, shared runtime)
+
+The profile pointed at three costs that are not about dispatch, value representation or property access. They sit in code that the VM and `tarn-tw`
+share (`value.h`, `object.c`), so they speed both up and do not change the `tarn-tw / tarn` ratio. They are not toggles: each is measured as
+before/after on the final VM (all three toggles on) on the benchmark that exercises it.
+
+### 4. Integer fast path for `%` (`tarn_fmod` in `value.h`)
+
+**Hypothesis (before measuring).** `fmod` is 23.1 % of the instructions retired by `loops` (callgrind), and `loops` is the one benchmark where Tarn is 11x slower than Lua.
+`fmod` on doubles is a long generic routine; when both operands are integers below 2^53 the exact result is the integer remainder (`int64_t %`, one `idiv`), which is
+about ten times cheaper. I expect `loops` to drop by 20-30 % and nothing else to change except `methods` and `closures` (they take `% 1000003` once per iteration, so a few percent).
+
+**Change.** `tarn_fmod(a, b)` checks `|a|, |b| < 2^53` and that both convert to `int64_t` and back unchanged, then returns `(double)(ia % ib)` (with the sign of a zero result kept: `-4 % 2` is `-0`, as with `fmod`);
+everything else (fractions, large values) falls back to `fmod`. Callers have already rejected `b == 0` and non-finite operands. The VM and `tarn-tw` both call it.
+`tests/c/unit.c` (`test_fmod`) compares it with `fmod` bit for bit on 400 special pairs and 200 000 pseudo-random pairs (negative, fractional, near 2^53, huge).
+
+**Result and verdict.** See the table "Extra optimizations" below.

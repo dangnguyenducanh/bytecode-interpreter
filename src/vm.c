@@ -484,7 +484,7 @@ static InterpretResult run(void) {
         if (b == 0) FAIL("modulo by zero");
         if (!isfinite(a) || !isfinite(b)) FAIL("operands of '%%' must be finite");
         vm.sp--;
-        PEEK(0) = NUM_VAL(fmod(a, b));
+        PEEK(0) = NUM_VAL(tarn_fmod(a, b));
         NEXT();
       }
       CASE(NEG):

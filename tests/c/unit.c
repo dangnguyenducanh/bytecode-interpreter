@@ -180,6 +180,30 @@ static void test_numbers(void) {
   CHECK(IS_FALSY(NIL_VAL) && IS_FALSY(BOOL_VAL(false)) && !IS_FALSY(NUM_VAL(0)));
 }
 
+/* tarn_fmod must agree with fmod bit for bit (also the sign of a zero result), whichever path it takes. */
+static void test_fmod(void) {
+  uint64_t x = 88172645463325252ull;
+  double specials[] = {0.5, -0.5, 1, -1, 2, -2, 3, 7, -7, 1e15, -1e15, 9007199254740991.0, -9007199254740991.0,
+                       9007199254740992.0, 9007199254740993.0, 1e300, -1e300, 0.1, 123456.789, 4503599627370496.0};
+  int n = (int)(sizeof specials / sizeof specials[0]);
+  for (int i = 0; i < n; i++)
+    for (int j = 0; j < n; j++) {
+      double a = specials[i], b = specials[j];
+      double want = fmod(a, b), got = tarn_fmod(a, b);
+      CHECK(memcmp(&want, &got, sizeof want) == 0);
+    }
+  for (int k = 0; k < 200000; k++) {
+    x ^= x << 13, x ^= x >> 7, x ^= x << 17; /* xorshift64 */
+    uint64_t y = x * 0x9E3779B97F4A7C15ull;
+    double a = (double)(int64_t)(x >> (x & 31)) * ((x & 1) ? 1 : -1);
+    double b = (double)(int64_t)((y >> (y & 31)) | 1) * ((y & 1) ? 1 : -1);
+    if (k % 7 == 0) a += 0.5;
+    if (k % 11 == 0) b *= 0.25;
+    double want = fmod(a, b), got = tarn_fmod(a, b);
+    CHECK(memcmp(&want, &got, sizeof want) == 0);
+  }
+}
+
 /* Value round trips; the interesting cases are the ones a NaN-boxed uint64_t could confuse: the
  * hardware NaNs, infinities, -0, denormals, the largest finite double and pointers (TARN_NANBOX=1). */
 static void test_values(void) {
@@ -413,6 +437,7 @@ int main(int argc, char** argv) {
   test_chunk();
   test_numbers();
   test_values();
+  test_fmod();
   test_lexer();
   test_gc_random_graphs();
   test_gc_weak_strings();
