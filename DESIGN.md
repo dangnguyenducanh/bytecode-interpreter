@@ -202,7 +202,7 @@ Every item has the same three parts.
   evaluator's own frames in the format of `vm_runtime_error_raw`.
 - **GC off (D15)**: the collector never runs, so no value needs rooting and the tree-walker stays simple; memory
   is returned at exit. This favours `tarn-tw` in allocation-heavy code (`bintrees`) and costs memory: at `full`
-  size the peak RSS is 0.66 GB for `bintrees`, 0.78 GB for `methods`, 0.57 GB for `strbuild` (cap: 4 GB).
+  size the peak RSS is 0.53 GB for `bintrees`, 0.63 GB for `methods`, 0.52 GB for `strbuild` (cap: 4 GB); the VM collects, and its peak heap on `bintrees` is 25 MB (`results/gc_bintrees.txt`).
 - **Alternative**: an environment-chain interpreter with hash-map scopes (jlox style). It would be 3-10x slower
   than this one and would make the ratio look better for the VM than it deserves.
 - **Trade-off**: the nesting depth of a program is a language limit (200), but one Tarn call is several nested C
