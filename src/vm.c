@@ -347,6 +347,20 @@ static InterpretResult run(void) {
 #endif
 #define PRELUDE do { PRELUDE_STEP PRELUDE_STATS PRELUDE_TRACE } while (0)
 
+#if TARN_COMPUTED_GOTO
+  /* Threaded dispatch (GCC/clang "labels as values"): every handler ends with its own indirect
+   * jump, so the branch predictor sees one jump per opcode instead of one shared by all. */
+  static const void* const dispatch_table[OP_COUNT] = {
+#define X(name, layout) [OP_##name] = &&L_##name,
+      OPCODES(X)
+#undef X
+  };
+#define CASE(name) L_##name
+#define NEXT() do { PRELUDE; goto *dispatch_table[READ_BYTE()]; } while (0)
+#define DEFAULT_CASE /* the compiler only emits valid opcodes; the table has no entry for anything else */
+  NEXT();
+  {
+#else
 #define CASE(name) case OP_##name
 #define NEXT() break
 #define DEFAULT_CASE default: FAIL("internal error: bad opcode %d", op);
@@ -354,6 +368,7 @@ static InterpretResult run(void) {
     PRELUDE;
     uint8_t op = READ_BYTE();
     switch (op) {
+#endif
       CASE(CONST): PUSH(READ_CONST()); NEXT();
       CASE(NIL): PUSH(NIL_VAL); NEXT();
       CASE(TRUE): PUSH(BOOL_VAL(true)); NEXT();
@@ -694,8 +709,12 @@ static InterpretResult run(void) {
       CASE(MATCH_FAIL): FAIL("no match arm matched");
 
       DEFAULT_CASE
+#if TARN_COMPUTED_GOTO
+  }
+#else
     }
   }
+#endif
 }
 
 InterpretResult vm_interpret(const char* source, size_t length) {
