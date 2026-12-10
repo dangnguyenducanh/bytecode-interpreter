@@ -15,6 +15,7 @@ PY = sys.executable
 IMPLS = {
     "ref": {"argv": [PY, "-m", "tarn_ref"], "env": {"PYTHONPATH": os.path.join(ROOT, "ref"), "PYTHONNOUSERSITE": "1"}, "timeout": 10},
     "tarn": {"argv": [os.path.join(ROOT, "build/release/tarn")], "env": {}, "timeout": 10},
+    "tarn-stress": {"argv": [os.path.join(ROOT, "build/release/tarn"), "--gc-stress"], "env": {}, "timeout": 60},
     "tarn-asan": {"argv": [os.path.join(ROOT, "build/asan/tarn")], "env": {}, "timeout": 30},
     "tarn-asan-stress": {"argv": [os.path.join(ROOT, "build/asan/tarn"), "--gc-stress"], "env": {}, "timeout": 60},
     # line-coverage build; tools/coverage.py sets LLVM_PROFILE_FILE through the environment

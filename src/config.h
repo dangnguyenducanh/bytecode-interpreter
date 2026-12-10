@@ -31,14 +31,15 @@
 #define GC_HEAP_GROW 2
 #define GC_FIRST_THRESHOLD (1024 * 1024)
 
+/* Defaults of a plain `make`: the configuration that won the ablation (results/summary.md). */
 #ifndef TARN_COMPUTED_GOTO
-#define TARN_COMPUTED_GOTO 0
+#define TARN_COMPUTED_GOTO 1
 #endif
 #ifndef TARN_NANBOX
-#define TARN_NANBOX 0
+#define TARN_NANBOX 1
 #endif
 #ifndef TARN_INLINE_CACHE
-#define TARN_INLINE_CACHE 0
+#define TARN_INLINE_CACHE 1
 #endif
 #ifndef TARN_STATS
 #define TARN_STATS 0

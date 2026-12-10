@@ -211,3 +211,25 @@ Every item has the same three parts.
   16-bit jumps, inline-cache slots) do not exist in `tarn-tw`; no golden program reaches them.
 - **Tests**: the whole golden suite (284 of 284, also under ASan+UBSan), a differential run against `ref`, and the
   five benchmark outputs at full size.
+
+## 14. Optimizations (`PERF_LOG.md` has the measurements)
+Three of them are compile-time toggles in `src/config.h` so that the baseline stays reproducible and every one of the
+2^3 combinations can be built (`make build/NAME/tarn`, NAME = base, goto, nanbox, ic, goto_nanbox, ...); a plain `make`
+builds the combination that won (all three on).
+- **Computed goto** (`TARN_COMPUTED_GOTO`). *Why*: one indirect jump per handler gives the branch predictor one history per opcode instead
+  of one shared by all. *Alternative*: the `switch` (kept as the fallback for compilers without labels-as-values).
+  *Trade-off*: every handler ends in `NEXT()`; the dispatch table is built from the `OPCODES` list, so it cannot get out of step with the enum.
+- **NaN-boxing** (`TARN_NANBOX`). *Why*: a value is one `uint64_t`: half the stack and heap traffic, numbers need no tag load.
+  *Alternative*: the 16-byte tagged struct (kept). *Trade-off*: pointers must fit in 48 bits (checked on every allocation), Tarn must never
+  produce a NaN with payload bits 50-51 set (it cannot: no way to build one, and the hardware default NaN has bit 50 clear), and code must go
+  through the `IS_`/`AS_` macros and `value_type()`, never through fields.
+- **Inline caches** (`TARN_INLINE_CACHE`). *Why*: records have fixed shapes, so `GETF`, `SETF` and `INVOKE` can remember the last
+  `shape_id` seen at the site and skip the hash lookups. The key is the monotonic shape id (D18), not the record's address, so a freed
+  record's memory being reused cannot cause a stale hit; the cached method pointer is only used when the instance's record has that shape,
+  and that record owns the method. *Alternative*: caching the record pointer (unsafe, see D18) or polymorphic caches (more code, no benchmark
+  needs them). *Trade-off*: a site that alternates between shapes misses every time and pays one cache write on top of the old lookup.
+- **Always on** (shared runtime, also used by `tarn-tw`): integer remainder for `%` on integers below 2^53, digits by hand for integral numbers in
+  `fmt_num`, a word-at-a-time string hash. They are not toggles because they live in code the tree-walker shares, so the `tarn-tw / tarn`
+  ratio is not inflated by them.
+- **Not done** (candidates the profile points at): superinstructions (`GETL GETL`, `SETL POP`, compare-and-jump: `GETL` is 22-35 % of the
+  executed opcodes and `POP` follows `SETL` in most statements), not interning long concatenation results, a free list for call frames.

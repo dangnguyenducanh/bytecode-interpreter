@@ -35,17 +35,29 @@ CFLAGS_goto_nanbox = -O2 -DNDEBUG -DTARN_COMPUTED_GOTO=1 -DTARN_NANBOX=1 -DTARN_
 CFLAGS_goto_ic     = -O2 -DNDEBUG -DTARN_COMPUTED_GOTO=1 -DTARN_NANBOX=0 -DTARN_INLINE_CACHE=1
 CFLAGS_nanbox_ic   = -O2 -DNDEBUG -DTARN_COMPUTED_GOTO=0 -DTARN_NANBOX=1 -DTARN_INLINE_CACHE=1
 CFLAGS_all         = -O2 -DNDEBUG -DTARN_COMPUTED_GOTO=1 -DTARN_NANBOX=1 -DTARN_INLINE_CACHE=1
-# asan builds of the value-representation variants (golden suite + unit tests must pass for each)
-CFLAGS_asan_all    = $(CFLAGS_asan) -DTARN_COMPUTED_GOTO=1 -DTARN_NANBOX=1 -DTARN_INLINE_CACHE=1
-CFLAGS_asan_nanbox = $(CFLAGS_asan) -DTARN_NANBOX=1
+# ASan+UBSan builds of every ablation variant (make test-variants runs the golden suite with --gc-stress and the unit tests on each)
+CFLAGS_asan_base        = $(CFLAGS_asan) $(T_OFF)
+CFLAGS_asan_goto        = $(CFLAGS_asan) -DTARN_COMPUTED_GOTO=1 -DTARN_NANBOX=0 -DTARN_INLINE_CACHE=0
+CFLAGS_asan_nanbox      = $(CFLAGS_asan) -DTARN_COMPUTED_GOTO=0 -DTARN_NANBOX=1 -DTARN_INLINE_CACHE=0
+CFLAGS_asan_ic          = $(CFLAGS_asan) -DTARN_COMPUTED_GOTO=0 -DTARN_NANBOX=0 -DTARN_INLINE_CACHE=1
+CFLAGS_asan_goto_nanbox = $(CFLAGS_asan) -DTARN_COMPUTED_GOTO=1 -DTARN_NANBOX=1 -DTARN_INLINE_CACHE=0
+CFLAGS_asan_goto_ic     = $(CFLAGS_asan) -DTARN_COMPUTED_GOTO=1 -DTARN_NANBOX=0 -DTARN_INLINE_CACHE=1
+CFLAGS_asan_nanbox_ic   = $(CFLAGS_asan) -DTARN_COMPUTED_GOTO=0 -DTARN_NANBOX=1 -DTARN_INLINE_CACHE=1
+CFLAGS_asan_all         = $(CFLAGS_asan) -DTARN_COMPUTED_GOTO=1 -DTARN_NANBOX=1 -DTARN_INLINE_CACHE=1
 CFLAGS_stats       = -O2 -DNDEBUG -DTARN_STATS=1 $(T_OFF)
 CFLAGS_cg         = -O2 -g -DNDEBUG $(T_OFF)
 LDFLAGS_asan   = -fsanitize=address,undefined
-LDFLAGS_asan_all = $(LDFLAGS_asan)
+LDFLAGS_asan_base = $(LDFLAGS_asan)
+LDFLAGS_asan_goto = $(LDFLAGS_asan)
 LDFLAGS_asan_nanbox = $(LDFLAGS_asan)
+LDFLAGS_asan_ic = $(LDFLAGS_asan)
+LDFLAGS_asan_goto_nanbox = $(LDFLAGS_asan)
+LDFLAGS_asan_goto_ic = $(LDFLAGS_asan)
+LDFLAGS_asan_nanbox_ic = $(LDFLAGS_asan)
+LDFLAGS_asan_all = $(LDFLAGS_asan)
 LDFLAGS_cov    = -fprofile-instr-generate
 
-.PHONY: help all all-variants test test-golden test-pytest test-c test-asan-stress check bless gen-report \
+.PHONY: help all all-variants test-variants test test-golden test-pytest test-c test-asan-stress check bless gen-report \
         ref-sanity difftest-smoke fmt-selfcheck fmt-c cov fuzz-build gc-check clean
 
 all: build/release/tarn build/release/tarn-tw
@@ -69,7 +81,7 @@ build/$(1)/fmt_c: $$(patsubst src/%.c,build/$(1)/obj/%.o,$(SRC)) tools/fmt_c.c
 	$(CC) $(WARN) $(CFLAGS_$(1)) $(LDFLAGS_$(1)) -Isrc $$^ -o $$@ -lm
 endef
 ABL = base goto nanbox ic goto_nanbox goto_ic nanbox_ic all
-$(foreach v,release debug asan cov $(ABL) asan_all asan_nanbox stats cg,$(eval $(call VARIANT,$(v))))
+$(foreach v,release debug asan cov $(ABL) $(addprefix asan_,$(ABL)) stats cg,$(eval $(call VARIANT,$(v))))
 -include $(wildcard build/*/obj/*.d)
 
 all-variants: build/release/tarn build/debug/tarn build/asan/tarn build/release/unit build/asan/unit build/release/fmt_c
@@ -90,6 +102,11 @@ test-c: build/release/unit build/asan/unit
 	build/release/unit --stress
 	build/asan/unit
 	build/asan/unit --stress
+
+# every combination of the three toggles: golden suite (also under ASan+UBSan with --gc-stress) and unit tests
+test-variants: $(foreach v,$(ABL),build/$(v)/tarn build/asan_$(v)/tarn build/$(v)/unit build/asan_$(v)/unit)
+	$(RUN) $(PY) tools/run_golden.py $(foreach v,$(ABL),tarn@$(v) tarn@asan_$(v):stress) --jobs $(JOBS)
+	for v in $(ABL); do build/$$v/unit && build/asan_$$v/unit --stress || exit 1; done
 
 test-asan-stress: build/asan/tarn build/asan/tarn-tw
 	$(RUN) $(PY) tools/run_golden.py tarn-asan-stress tarn-tw@asan --jobs $(JOBS)
@@ -112,7 +129,7 @@ check: test gc-check difftest-smoke fmt-selfcheck fmt-c
 bless:
 	$(RUN) $(PY) tools/run_golden.py ref --bless
 
-cov: build/cov/tarn build/cov/unit
+cov: build/cov/tarn build/cov/unit build/cov/tarn-tw
 	$(PY) tools/coverage.py
 
 fuzz-build: build/fuzz/fuzz_compile build/fuzz/fuzz_vm

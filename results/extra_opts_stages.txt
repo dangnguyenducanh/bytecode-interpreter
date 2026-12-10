@@ -1,0 +1,4 @@
+before commit a6d96db binary build/extra/before/tarn
+fmod commit 515935a binary build/extra/fmod/tarn
+fmt commit ff942db binary build/extra/fmt/tarn
+hash commit 93040a5 binary build/extra/hash/tarn

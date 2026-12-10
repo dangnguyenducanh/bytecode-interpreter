@@ -66,6 +66,13 @@ GROUPS = {
 }
 
 
+def impl_spec(name):
+    """IMPLS[name]; `bin:PATH` is any tarn binary (used by tools/extra_opts.py for the commit-by-commit series)."""
+    if name.startswith("bin:"):
+        return _tarn(name[4:])  # relative to the repository root
+    return IMPLS[name]
+
+
 def load1():
     with open("/proc/loadavg") as f:
         return float(f.read().split()[0])
@@ -153,17 +160,18 @@ def main():
     benches = a.benches.split(",")
     impls = GROUPS[a.impls] if a.impls in GROUPS else a.impls.split(",")
     for i in impls:
-        if i not in IMPLS:
+        if i not in IMPLS and not i.startswith("bin:"):
             sys.exit("unknown implementation %s" % i)
-        if IMPLS[i][2][0] != "env" and not IMPLS[i][2][0].startswith(ENV) and not os.path.exists(IMPLS[i][2][0]):
-            sys.exit("missing binary for %s: %s (make bench-build)" % (i, IMPLS[i][2][0]))
+        first = impl_spec(i)[2][0]
+        if first != "env" and not first.startswith(ENV) and not os.path.exists(first):
+            sys.exit("missing binary for %s: %s (make bench-build)" % (i, first))
     srcdir = make_sources(a.size, benches, sizes)
     out_prefix = os.path.join(ROOT, a.out) if a.out else None
     rows, runs_rows = [], []
     reference_out = {}
     for b in benches:
         def argv_of(impl):
-            lang, ext, pre = IMPLS[impl]
+            lang, ext, pre = impl_spec(impl)
             return pre + [os.path.join(srcdir, lang + "_" + b + ext)]
         # CPython defines the expected output (computed once per benchmark, also as the checksum reference)
         wall, cpu, out, rc, _ = run_once(argv_of("cpython"), a.core, a.timeout)

@@ -1,0 +1,2 @@
+# bintrees, size full, build/release/tarn --stats (all optimizations on); wall 0.74 s; load average before 31.44, after 31.44
+gc: 61 collections, 393006384 bytes freed, 276.526 ms; heap now 12586919 bytes, peak 25058903, next gc at 24312334
