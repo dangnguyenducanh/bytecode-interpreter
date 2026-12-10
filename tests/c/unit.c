@@ -114,6 +114,35 @@ static void test_table(void) {
 
 /* ---------------------------------------------------------------- strings */
 
+/* The hash indexes tables by its low bits: short keys, long keys that differ in one byte, and numbered keys must
+ * spread over the buckets (longest chain in a table with load factor 1/2 stays small). */
+static void test_hash_spread(void) {
+  enum { N = 1 << 16, M = 1 << 17 };
+  static unsigned bucket[M];
+  char key[64];
+  for (int pass = 0; pass < 3; pass++) {
+    memset(bucket, 0, sizeof bucket);
+    unsigned worst = 0;
+    for (int i = 0; i < N; i++) {
+      int len;
+      if (pass == 0) len = snprintf(key, sizeof key, "k%d", i);
+      else if (pass == 1) len = snprintf(key, sizeof key, "%d_the_quick_brown_fox_jumps_over_the_lazy_dog", i);
+      else {
+        memset(key, 'x', 40);
+        key[i % 40] = (char)('a' + i % 26);
+        key[(i / 40) % 40] = (char)('A' + (i / 7) % 26);
+        len = 40;
+        if (i >= 40 * 26) break;
+      }
+      unsigned b = hash_bytes(key, (size_t)len) & (M - 1);
+      if (++bucket[b] > worst) worst = bucket[b];
+    }
+    CHECK(worst <= 12);
+  }
+  CHECK(hash_bytes("abc", 3) != hash_bytes("abc\0", 4));
+  CHECK(hash_bytes("", 0) != hash_bytes("\0", 1));
+}
+
 static void test_intern(void) {
   begin();
   ObjString* a = copy_string("hello", 5);
@@ -135,7 +164,7 @@ static void test_intern(void) {
   memcpy(d->chars, "hello", 5);
   CHECK(string_intern(d) == a);
   CHECK(a->hash == hash_bytes("hello", 5));
-  CHECK(hash_bytes("a", 1) == 0xe40c292cu); /* FNV-1a 32 of "a" */
+  CHECK(hash_bytes("a", 1) == hash_bytes("a\0", 1)); /* only `length` bytes are read */
   vm.sp = vm.stack;
   end();
 }
@@ -446,6 +475,7 @@ int main(int argc, char** argv) {
   for (int i = 1; i < argc; i++)
     if (strcmp(argv[i], "--stress") == 0) stress = true;
   test_table();
+  test_hash_spread();
   test_intern();
   test_chunk();
   test_numbers();

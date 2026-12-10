@@ -79,7 +79,7 @@ that `Name` is a record and that the arity matches *before* looking at the subje
 
 ## 9. Strings and tables
 - **Why**: every string is interned, so equality is a pointer compare and table keys are pointers; open
-  addressing with tombstones and power-of-two capacity (`& (cap - 1)`), FNV-1a hash.
+  addressing with tombstones and power-of-two capacity (`& (cap - 1)`), 8-bytes-per-step multiply-rotate hash with a final avalanche (FNV-1a in the first version, replaced in PERF_LOG entry 6).
 - **Alternative**: compare string contents on every lookup.
 - **Trade-off**: each new string costs one hash and one table probe; the intern table must be weak.
 

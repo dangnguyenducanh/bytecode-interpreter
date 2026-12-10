@@ -49,14 +49,34 @@ static Obj* allocate_object(size_t size, ObjType type) {
 
 #define ALLOC(T, type) ((T*)allocate_object(sizeof(T), (type)))
 
-/* FNV-1a, 32 bit (Fowler, Noll, Vo). */
+/* String hash: eight bytes per step. Every string is hashed once when it is interned, and a concatenation
+ * result is as long as the string it extends, so `s = s + "x"` hashes O(n^2) bytes; byte-at-a-time FNV-1a
+ * (the first version) has a 4-cycle dependency chain per byte, this has about one cycle per byte. The length
+ * is mixed in first (so zero padding of the last word is unambiguous) and a final avalanche makes the low
+ * bits, which index the tables, depend on every input byte. Not a cryptographic hash. */
 uint32_t hash_bytes(const char* chars, size_t length) {
-  uint32_t h = 2166136261u;
-  for (size_t i = 0; i < length; i++) {
-    h ^= (uint8_t)chars[i];
-    h *= 16777619u;
+  const uint64_t k1 = 0x9E3779B97F4A7C15ull, k2 = 0xC2B2AE3D27D4EB4Full;
+  uint64_t h = k1 ^ ((uint64_t)length * k2);
+  const uint8_t* p = (const uint8_t*)chars;
+  size_t n = length;
+  while (n >= 8) {
+    uint64_t w;
+    memcpy(&w, p, 8);
+    h ^= w * k2;
+    h = ((h << 27) | (h >> 37)) * k1;
+    p += 8;
+    n -= 8;
   }
-  return h;
+  if (n) {
+    uint64_t w = 0;
+    memcpy(&w, p, n);
+    h ^= w * k2;
+    h = ((h << 27) | (h >> 37)) * k1;
+  }
+  h ^= h >> 33;
+  h *= 0xFF51AFD7ED558CCDull;
+  h ^= h >> 33;
+  return (uint32_t)h;
 }
 
 ObjString* string_new(size_t length) {

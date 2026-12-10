@@ -129,3 +129,14 @@ instructions of the whole benchmark (part (b) runs 7 million times at `full` siz
 `tests/c/unit.c` compares it with `snprintf("%.0f")` on 200 000 integers (small, large, negative); `make fmt-c` still gives the md5 of the Python side on 10^6 doubles.
 
 **Result and verdict.** See the table "Extra optimizations" below.
+
+### 6. Word-at-a-time string hash (replaces FNV-1a)
+
+**Hypothesis (before measuring).** `string_intern` is 29.9 % of the instructions of `strbuild` (callgrind), and in wall time more, because FNV-1a is a chain of one `xor` and one 32-bit `imul` per byte
+(about 4 cycles per byte, no instruction-level parallelism). `s = s + "x"` interns a new string as long as the old one on every step, so part (a) hashes O(n^2) bytes (450 MB at `full` size, n = 30000).
+Mixing 8 bytes per step (multiply, rotate, multiply; length mixed in first; murmur-style final avalanche so the low bits that index the tables depend on every byte) should cut that cost by about 4x and
+`strbuild` by 10-20 %. It does not change anything observable (the hash is internal), but it deviates from SPEC 4.1/5.5, which name FNV-1a: recorded as decision D36 in PROGRESS.md.
+
+**Change.** `hash_bytes` in `src/object.c`; `tests/c/unit.c` has a spread test (numbered keys, long keys that differ in one byte: longest bucket at load factor 1/2 must stay at 12 or less).
+
+**Result and verdict.** See the table "Extra optimizations" below.
