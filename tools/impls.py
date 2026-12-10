@@ -1,0 +1,40 @@
+"""Command lines of the implementations the tools can run.
+
+Names: ref (Python tree-walker, the oracle), tarn (C release VM), tarn-asan
+(C VM under ASan+UBSan), tarn-asan-stress (same with --gc-stress), tarn-tw (C
+tree-walker). Paths are relative to the repo root; the C binaries come from
+the Makefile (see `make help`).
+"""
+
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PY = sys.executable
+
+IMPLS = {
+    "ref": {"argv": [PY, "-m", "tarn_ref"], "env": {"PYTHONPATH": os.path.join(ROOT, "ref"), "PYTHONNOUSERSITE": "1"}, "timeout": 10},
+    "tarn": {"argv": [os.path.join(ROOT, "build/release/tarn")], "env": {}, "timeout": 10},
+    "tarn-asan": {"argv": [os.path.join(ROOT, "build/asan/tarn")], "env": {}, "timeout": 30},
+    "tarn-asan-stress": {"argv": [os.path.join(ROOT, "build/asan/tarn"), "--gc-stress"], "env": {}, "timeout": 60},
+    "tarn-tw": {"argv": [os.path.join(ROOT, "build/release/tarn-tw")], "env": {}, "timeout": 10},
+}
+
+
+def command(name, path):
+    """(argv, env) to run program file `path` with implementation `name`."""
+    spec = IMPLS[name]
+    env = dict(os.environ)
+    env.update(spec["env"])
+    return spec["argv"] + [path], env, spec["timeout"]
+
+
+def expected_code(err_text):
+    """Exit code implied by the expected stderr of a golden test."""
+    if not err_text:
+        return 0
+    if err_text.startswith("[line"):
+        return 65
+    if err_text.startswith("runtime error"):
+        return 70
+    raise ValueError("expected stderr starts with neither '[line' nor 'runtime error'")
