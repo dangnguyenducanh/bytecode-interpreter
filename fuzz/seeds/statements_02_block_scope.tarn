@@ -1,0 +1,14 @@
+# a block opens a scope: inner lets vanish, inner assignments reach outward
+let x = "outer";
+{
+  let x = "inner";
+  print(x);
+  { let x = "innermost"; print(x); }
+  print(x);
+}
+print(x);
+{
+  x = "assigned from block";
+  let y = 1;
+}
+print(x);

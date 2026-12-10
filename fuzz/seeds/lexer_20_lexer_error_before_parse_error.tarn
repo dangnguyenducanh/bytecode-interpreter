@@ -1,0 +1,3 @@
+# one token of lookahead only: the unterminated string after '=' is never
+# scanned, because the parser already fails at '=' (it wants a variable name)
+let = "unterminated;

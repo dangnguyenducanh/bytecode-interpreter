@@ -96,3 +96,91 @@ that `Name` is a record and that the arity matches *before* looking at the subje
 - **Alternative**: unit tests only (they do not tell two implementations apart).
 - **Trade-off**: expected outputs are produced by the oracle (`make bless`), so each `.out` is reviewed by
   reasoning, and known-answer tests (fib, primes, queens, hanoi, ackermann) use numbers I know independently.
+
+## 12. The C implementation as built (Step 2)
+
+The sections above are the plan; this one records what the C code does and where it differs from the plan.
+Every item has the same three parts.
+
+### 12.1 Compiler: counts that are not known yet are patched
+- **Why**: a single pass cannot know the length of `[a, b, ..r]` or the arity of `Name(p, q)` when the first
+  test has to be emitted (the test comes first at run time). `LEN_EQ 0` and `REC_TEST 0 name` are emitted with a
+  placeholder operand and patched when the closing `]` or `)` is parsed; a rest element turns the opcode into
+  `LEN_GE`. The same idea patches the field count of `REC`.
+- **Alternative**: parse the pattern into a small tree first (then there is an AST after all), or test the length
+  at the end (wrong order of effects: sub-patterns would run before the length is known to be right).
+- **Trade-off**: the emitted byte offsets are remembered in C locals; a bug in the patch offset would be silent,
+  so the disassembler output of every golden program is part of the coverage run.
+
+### 12.2 Compiler: forward jumps and scratch lists
+- **Why**: `break`, `continue`, a match arm's failure jumps and its exit jumps are patched when the target is
+  known. Their offsets live in five integer stacks (`lists[]` in `compiler.c`), each construct remembers the
+  stack height it started at and patches everything above it, so nested loops and matches nest like parentheses.
+  The lists are plain `malloc` arrays freed by `compiler_release()`, never stack arrays, because the compiler
+  abandons the C stack with `longjmp` on the first error.
+- **Alternative**: thread the pending jumps through the operands of the jumps themselves (the classic trick);
+  rejected because a 16-bit operand cannot hold an offset into a function larger than 64 KB.
+- **Trade-off**: a few more lines than the trick; no limit on the number of `break`s.
+
+### 12.3 One error path: longjmp
+- **Why**: the first syntax error ends compilation (D8). `fail_at` prints the message and `longjmp`s to
+  `compile()`; there is no error flag to test after every call. All memory the compiler owns is either a GC object
+  (reachable from the compiler chain, so freed by the next collection or `vm_free`) or one of the scratch lists
+  above. No `malloc` is held across a call that can fail.
+- **Alternative**: panic-mode recovery with `had_error` (the book's way), rejected because the contract is
+  "first error only" and recovery would make the Python and C error streams differ.
+- **Trade-off**: every function between the error and `compile()` must keep its state in places that survive an
+  abandoned stack. The fuzzer targets exactly this (`fuzz_compile` runs the compiler under GC stress).
+
+### 12.4 Stack depth: each function declares what it needs
+- **Why**: the value stack is a fixed array and the run loop never checks for overflow. The compiler counts, per
+  function, the locals plus the operands pending at once (callee and arguments, left operand of a binary operator,
+  list items, receiver of a field store) plus `STACK_SLACK` for the pattern temporaries, and stores the maximum in
+  `ObjFunction.max_stack`. `push_frame` refuses a call whose `slots + max_stack` does not fit
+  (`stack overflow`, the same message as the call-depth limit).
+- **Alternative**: check `sp` on every push (a branch on the hottest path), or grow the stack by `realloc` and
+  fix every frame and open upvalue pointer afterwards.
+- **Trade-off**: a C-only limit: 1 048 576 value slots (16 MB, untouched pages cost nothing). A program that
+  recurses 1000 deep with 1000 slots per frame would overflow here but not in the reference; the golden suite
+  has a case with 200 locals per frame at depth 1000.
+
+### 12.5 Failed match arms unwind and close upvalues
+- **Why**: `JMPF_UNWIND k off` pops the condition, and when it was falsy closes every open upvalue at or above
+  `sp - k`, pops the `k` bindings and jumps. The closing matters: a guard such as `[a] if push(fs, fn() {
+  return a; }) == 5` can capture a binding and then fail; without the close the closure would keep a pointer to a
+  popped stack slot (the unit test `test_programs` has exactly this program).
+- **Alternative**: reject captures inside guards, or give every binding a fresh heap cell.
+- **Trade-off**: one extra `close_upvalues` call on the failure path; it returns immediately when no upvalue is open.
+
+### 12.6 Strings are built in place
+- **Why**: `string_new(n)` allocates an unlinked string of `n` bytes, the caller writes the content into
+  `chars` and `string_intern` either links it into the intern table or frees it and returns the existing
+  string. Concatenation, `join` and string literals need no temporary buffer and no second copy; the unlinked
+  string cannot be swept because the collector only walks the object list.
+- **Alternative**: build into a scratch buffer and `copy_string` (one extra copy, but simpler).
+- **Trade-off**: the two-step protocol must not allocate between `string_new` and `string_intern`; the three
+  callers are short and the stress runs would fail immediately otherwise.
+
+### 12.7 Out-of-memory and display limits (C-only limits for the fuzzer)
+- **Why**: `--heap-limit-mb` makes `reallocate` collect once and then `longjmp` to `vm.oom_jmp` (or exit 70 when
+  there is none); the fuzz harnesses use it so that `s = s + s` ends an execution cleanly. The display form of one
+  value is limited to 2^30 bytes (2^24 in `fuzz_vm`), error `display form too large`, because a list that
+  contains itself three times has about 3^17 printed elements even with the depth cap of 16.
+- **Alternative**: let the fuzzer's RSS limit kill the process (it reports that as a crash).
+- **Trade-off**: two ways for a program the reference accepts to fail in C; both need absurd programs, and the
+  generator never produces them.
+
+### 12.8 Globals are slots, builtins too
+- **Why**: `vm_global_slot` maps a name to an index at compile time; the 12 builtins are defined first, so
+  `print` is slot 0. `GETG`, `SETG`, `DEFG` take the index; `vm.global_names[slot]` is only read to build the
+  `undefined variable` message. Redefinition (`let print = 1;`) is an ordinary `DEFG`.
+- **Alternative**: a hash lookup per access (what the tree-walkers do).
+- **Trade-off**: reading a global that is defined later in the file works for functions (resolved at run time)
+  and fails with the same error as in the reference for straight-line code.
+
+### 12.9 Tests of the C side
+- Golden suite on `build/release/tarn`, on the ASan+UBSan build, and on the ASan build with `--gc-stress`
+  (collection before every allocation); `tests/c/unit.c` (tables, interning, line table, number formatting,
+  lexer, random object graphs with cycles, the weak intern table, bounded heap, shape ids, heap-limit unwind, a
+  few whole programs) in the same four configurations; `tools/fmt_c.c` for the number format; line coverage by
+  `make cov` (`results/coverage.txt`).

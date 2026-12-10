@@ -1,0 +1,15 @@
+# nested loops with their own variables and a shared accumulator
+let total = 0;
+for i in 1..4 {
+  for j in 1..4 {
+    total = total + i * j;
+  }
+}
+print(total);
+let rows = [];
+for r in 0..3 {
+  let row = [];
+  for c in 0..3 { push(row, r * 3 + c); }
+  push(rows, row);
+}
+print(rows);

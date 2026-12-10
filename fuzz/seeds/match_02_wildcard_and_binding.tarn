@@ -1,0 +1,10 @@
+# _ matches anything and binds nothing; a name matches anything and binds it
+fn f(v) {
+  match v {
+    0 => { return "zero"; }
+    n => { return "number or thing " + str(n); }
+  }
+}
+print(f(0), f(5), f("s"), f([1]));
+match 42 { _ => { print("wild"); } }
+match "x" { s => { print(s + s); } }

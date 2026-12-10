@@ -1,0 +1,9 @@
+# calls, indexing and field access chain left to right
+fn adder(a) { return fn(b) { return fn(c) { return a + b + c; }; }; }
+print(adder(1)(2)(3));
+rec Box(v) {}
+let b = Box([10, 20, Box("in")]);
+print(b.v[1], b.v[2].v, b.v[2].v[0]);
+let fs = [fn() { return 1; }, fn(x) { return x + 1; }];
+print(fs[0](), fs[1](41), len(fs));
+print("hello"[1], "hello"[4], len("hello"[0]));

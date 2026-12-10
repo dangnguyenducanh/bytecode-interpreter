@@ -1,0 +1,6 @@
+# and / or return one of their operands, not a bool
+print(1 and 2, nil and 2, false and 2, 0 and 2, "" and 2);
+print(1 or 2, nil or 2, false or 2, nil or nil, false or nil);
+print(nil or false or 3, 1 and 2 and 3, 1 and nil and 3);
+print(nil or "default", "" or "default", 0 or "default");
+print(true and false or true, false and true or false, (1 or 2) and 3);

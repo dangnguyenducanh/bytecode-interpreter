@@ -1,0 +1,3 @@
+# runtime error: wrong arity builtin
+print(len("abc"));
+print(len("abc", 1));

@@ -1,0 +1,9 @@
+# fields are fixed by the declaration; they can be read and written
+rec Cell(v, label)
+let c = Cell(1, "a");
+c.v = c.v + 1;
+c.label = c.label + "!";
+print(c, c.v, c.label);
+let d = Cell(0, nil);
+d.v = d;
+print(type_of(d.v), d.v == d, d.v.v.v == d);

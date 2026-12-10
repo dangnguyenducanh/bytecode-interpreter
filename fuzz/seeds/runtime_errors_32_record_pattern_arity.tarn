@@ -1,0 +1,3 @@
+# runtime error: record pattern arity
+rec P(x, y)
+match P(1, 2) { P(a) => { print(a); } }

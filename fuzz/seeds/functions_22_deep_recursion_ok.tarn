@@ -1,0 +1,6 @@
+# the call depth limit is 1000 frames besides the script: 1000 nested calls work
+fn down(n) { if n == 0 { return 0; } return 1 + down(n - 1); }
+print(down(999));
+fn mutual_a(n) { if n == 0 { return "a"; } return mutual_b(n - 1); }
+fn mutual_b(n) { if n == 0 { return "b"; } return mutual_a(n - 1); }
+print(mutual_a(500), mutual_a(501));

@@ -1,0 +1,2 @@
+# syntax error: unclosed paren
+print((1 + 2);

@@ -1,0 +1,4 @@
+# method calls count as frames too
+rec R(x) { fn go(self, n) { if n == 0 { return self.x; } return self.go(n - 1); } }
+print(R("deep").go(999));
+print(R("over").go(1000));

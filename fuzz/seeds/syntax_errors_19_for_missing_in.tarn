@@ -1,0 +1,2 @@
+# syntax error: for missing in
+for i 0..3 { print(i); }

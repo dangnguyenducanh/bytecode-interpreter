@@ -1,0 +1,4 @@
+# runtime error: error in anonymous
+let f = fn(x) { return x.y; };
+fn caller() { return f(1); }
+caller();

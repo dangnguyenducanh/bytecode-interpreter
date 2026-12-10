@@ -1,0 +1,16 @@
+# break and continue inside an arm act on the surrounding loop and unwind bindings
+let seen = [];
+for v in [1, 2, 3, 4, 5, 6] {
+  match v {
+    n if n % 2 == 0 => { continue; }
+    5 => { break; }
+    n => { push(seen, n); }
+  }
+}
+print(seen);
+let i = 0;
+while true {
+  i = i + 1;
+  match [i, i * 2] { [a, b] if a > 3 => { break; } _ => { } }
+}
+print(i);

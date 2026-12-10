@@ -1,0 +1,12 @@
+# known answers: n discs take 2^n - 1 moves; the first moves for 3 discs
+let moves = 0;
+let log = [];
+fn hanoi(n, from, to, via) {
+  if n == 0 { return; }
+  hanoi(n - 1, from, via, to);
+  moves = moves + 1;
+  if len(log) < 7 { push(log, from + to); }
+  hanoi(n - 1, via, to, from);
+}
+hanoi(10, "A", "C", "B");
+print(moves, log);

@@ -1,0 +1,6 @@
+# functions with many parameters and many arguments
+fn sum8(a, b, c, d, e, f, g, h) { return a + b + c + d + e + f + g + h; }
+print(sum8(1, 2, 3, 4, 5, 6, 7, 8));
+fn pick(a, b, c, d, e) { return [e, d, c, b, a]; }
+print(pick(1, 2, 3, 4, 5));
+print(print(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12));

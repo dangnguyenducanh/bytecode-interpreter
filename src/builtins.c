@@ -20,10 +20,21 @@ static ObjString* from_dbuf(void) { return copy_string(vm.dbuf.p, vm.dbuf.len); 
 
 static bool is_int(Value v) { return IS_NUM(v) && isfinite(AS_NUM(v)) && AS_NUM(v) == floor(AS_NUM(v)); }
 
+/* Display form of v into vm.dbuf; false (with the error raised) if it is too large. */
+static bool display_to_dbuf(Value v) {
+  vm.dbuf.len = 0;
+  vm.display_overflow = false;
+  display_value(&vm.dbuf, v, -1);
+  if (vm.display_overflow) {
+    vm_runtime_error("display form too large");
+    return false;
+  }
+  return true;
+}
+
 static bool n_print(int argc, Value* args, Value* result) {
   for (int i = 0; i < argc; i++) {
-    vm.dbuf.len = 0;
-    display_value(&vm.dbuf, args[i], -1);
+    if (!display_to_dbuf(args[i])) return false;
     if (i) fputc(' ', vm.out);
     if (vm.dbuf.len) fwrite(vm.dbuf.p, 1, vm.dbuf.len, vm.out);
   }
@@ -34,8 +45,7 @@ static bool n_print(int argc, Value* args, Value* result) {
 
 static bool n_str(int argc, Value* args, Value* result) {
   (void)argc;
-  vm.dbuf.len = 0;
-  display_value(&vm.dbuf, args[0], -1);
+  if (!display_to_dbuf(args[0])) return false;
   *result = OBJ_VAL(from_dbuf());
   return true;
 }

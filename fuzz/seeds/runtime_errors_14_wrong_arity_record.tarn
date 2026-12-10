@@ -1,0 +1,4 @@
+# runtime error: wrong arity record
+rec P(x, y)
+print(P(1, 2));
+print(P(1));

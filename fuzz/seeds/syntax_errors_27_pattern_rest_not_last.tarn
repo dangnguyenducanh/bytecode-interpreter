@@ -1,0 +1,2 @@
+# syntax error: pattern rest not last
+match [1, 2] { [..r, x] => { print(x); } }

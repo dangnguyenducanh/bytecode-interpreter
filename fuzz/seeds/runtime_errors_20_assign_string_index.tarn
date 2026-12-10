@@ -1,0 +1,3 @@
+# runtime error: assign string index
+let s = "abc";
+s[0] = "x";

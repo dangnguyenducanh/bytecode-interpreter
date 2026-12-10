@@ -1,0 +1,9 @@
+# bindings are local to their arm; the arm block has its own scope too
+let x = "outer";
+match [1, 2] {
+  [x, y] => { print(x, y); let z = x + y; print(z); }
+}
+print(x);
+match 5 {
+  v => { let v2 = v * 2; { let v = v2 + 1; print(v); } print(v); }
+}

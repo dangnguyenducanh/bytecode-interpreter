@@ -1,0 +1,7 @@
+# a comment line
+print(1); # trailing comment with "quotes" and 'ticks' and # more
+#print(2);
+print("# not a comment");   # but this is
+print(3)#no space
+;
+# last line without newline-terminated content: final comment

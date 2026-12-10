@@ -29,11 +29,15 @@ FAIL_DIR = os.path.join(ROOT, "logs", "difftest_fail")
 
 def run(impl, path):
     argv, env, timeout = command(impl, path)
-    try:
-        p = subprocess.run(argv, env=env, capture_output=True, timeout=timeout, stdin=subprocess.DEVNULL)
-    except subprocess.TimeoutExpired:
-        return None
-    return p.returncode, p.stdout, p.stderr
+    # A program the slower implementation needs more than the normal limit for (seed 5783 prints 65 MB and
+    # takes the Python oracle 21 s) is run once more with a 6x limit before it counts as a timeout.
+    for limit in (timeout, timeout * 6):
+        try:
+            p = subprocess.run(argv, env=env, capture_output=True, timeout=limit, stdin=subprocess.DEVNULL)
+        except subprocess.TimeoutExpired:
+            continue
+        return p.returncode, p.stdout, p.stderr
+    return None
 
 
 def one(seed, a, b, tmp):
@@ -67,6 +71,10 @@ def main():
             futs = ex.map(lambda s: one(s, args.impl_a, args.impl_b, tmp), range(args.start, args.start + args.n))
             for seed, kind, text, ra, rb in futs:
                 stats[kind] += 1
+                if kind == "timeout":
+                    # which side timed out matters: ref slow is a generator problem, tarn slow is a VM bug
+                    print("TIMEOUT seed %d (%s: %s, %s: %s)" % (seed, args.impl_a, "timeout" if ra is None else "ok",
+                                                               args.impl_b, "timeout" if rb is None else "ok"))
                 if kind == "same":
                     codes[ra[0]] = codes.get(ra[0], 0) + 1
                 elif kind == "diff":

@@ -1,0 +1,3 @@
+# syntax error: break outside loop
+print(1);
+break;

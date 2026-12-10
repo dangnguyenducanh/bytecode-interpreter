@@ -1,0 +1,13 @@
+# a bit of everything: records, lists, strings, closures, in a loop
+rec Item(name, tags)
+let registry = [];
+let makers = [];
+for i in 0..100 {
+  let name = "item" + str(i);
+  let tags = [name, i % 3, [i]];
+  let it = Item(name, tags);
+  push(makers, fn() { return it.name + ":" + str(it.tags[1]); });
+  if i % 10 == 0 { push(registry, it); }
+  if len(makers) > 5 { pop(makers); }
+}
+print(len(registry), registry[3].name, registry[9].tags, makers[0](), makers[4]());

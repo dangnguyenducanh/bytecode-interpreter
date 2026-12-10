@@ -1,0 +1,8 @@
+# display form of instances: strings are quoted inside, nesting is shown
+rec Pair(l, r)
+print(Pair(1, 2), Pair("a", "b"), Pair(Pair(1, 2), [Pair(3, nil)]));
+print(str(Pair("x", 1)), Pair);
+let s = str(Pair(true, false));
+print(s, len(s));
+rec Named(n) { fn m(self) {} }
+print(Named("q\"uote"), Named("tab\there"), Named("nl\nhere"));

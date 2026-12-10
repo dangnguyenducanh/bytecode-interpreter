@@ -1,0 +1,10 @@
+# strings index to one-byte strings and iterate by index
+let s = "tarn";
+print(s[0], s[3], s[len(s) - 1]);
+let rev = "";
+for i in 0..len(s) { rev = rev + s[len(s) - 1 - i]; }
+print(rev);
+let up = "";
+for i in 0..len(s) { up = up + s[i] + "."; }
+print(up);
+print(s[0] == "t", s[1] != "a");

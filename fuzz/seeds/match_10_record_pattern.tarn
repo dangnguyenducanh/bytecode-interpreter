@@ -1,0 +1,13 @@
+# Name(p1, ..., pn) matches instances of that record, fields in declaration order
+rec Point(x, y)
+rec Circle(c, r)
+fn area(s) {
+  match s {
+    Point(_, _) => { return 0; }
+    Circle(Point(x, y), r) => { return 3 * r * r; }
+    _ => { return -1; }
+  }
+}
+print(area(Point(1, 2)), area(Circle(Point(0, 0), 2)), area(5), area(nil));
+fn origin(p) { match p { Point(0, 0) => { return true; } _ => { return false; } } }
+print(origin(Point(0, 0)), origin(Point(0, 1)), origin(Circle(1, 1)));

@@ -1,0 +1,3 @@
+# syntax error: unclosed block
+fn f() {
+  print(1);

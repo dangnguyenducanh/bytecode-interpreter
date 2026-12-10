@@ -1,0 +1,9 @@
+# a block inside while gets fresh variables each iteration
+let fs = [];
+let i = 0;
+while i < 3 {
+  let j = i * 10;
+  push(fs, fn() { return j; });
+  i = i + 1;
+}
+for f in fs { print(f()); }

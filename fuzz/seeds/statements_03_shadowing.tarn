@@ -1,0 +1,13 @@
+# a local may shadow a global, a parameter or a local of an outer block
+let v = 1;
+fn f(v) {
+  { let v = v + 100; print(v); }
+  print(v);
+}
+f(5);
+print(v);
+{
+  let v = v + 10;
+  print(v);
+}
+print(v);

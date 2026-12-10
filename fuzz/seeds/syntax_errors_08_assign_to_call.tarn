@@ -1,0 +1,3 @@
+# syntax error: assign to call
+fn f() {}
+f() = 1;

@@ -1,0 +1,5 @@
+# comparison and equality produce bools that print as true/false
+let t = 1 < 2; let f = 2 < 1;
+print(t, f, t == true, f == false, t != f);
+print(str(t) + str(f), type_of(t), type_of(1 == 1));
+print((1 < 2) == (3 < 4), (1 < 2) == (4 < 3));

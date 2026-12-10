@@ -1,0 +1,4 @@
+# the reported line is the line of the operator, not of the statement start
+let a = 1;
+let b = a +
+  "x";

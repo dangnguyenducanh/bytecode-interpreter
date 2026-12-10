@@ -1,0 +1,13 @@
+# the right operand is evaluated only when needed
+let calls = 0;
+fn bump(v) { calls = calls + 1; return v; }
+bump(false) and bump(1);
+print(calls);
+bump(true) and bump(1);
+print(calls);
+bump(true) or bump(1);
+print(calls);
+bump(false) or bump(1);
+print(calls);
+let r = bump(nil) or bump(false) or bump(7) or bump(8);
+print(r, calls);

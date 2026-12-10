@@ -1,0 +1,4 @@
+# CRLF line endings are whitespace
+let x = 1;
+print(x +
+ 2);

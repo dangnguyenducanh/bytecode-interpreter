@@ -1,0 +1,23 @@
+# D18 regression: a record type declared again (also after the old one was freed and its memory
+# reused) is a new type; an instance only matches, and only reads fields through, its own record.
+fn make(i) {
+  rec R(x) { fn get(self) { return self.x * 10 + i; } }
+  return R;
+}
+let t0 = make(0);
+let o0 = t0(7);
+for i in 0..300 { let junk = [i, str(i), [i]]; make(i); }   # garbage: records that are freed
+let t1 = make(1);
+let o1 = t1(7);
+print(t0 == t1, t0 == t0, o0.get(), o1.get());
+let R = t1;
+match o0 { R(x) => { print("o0 matches t1"); } _ => { print("o0 does not match t1"); } }
+match o1 { R(x) => { print("o1 matches t1"); } _ => { print("o1 does not match t1"); } }
+let R = t0;
+match o0 { R(x) => { print("o0 matches t0"); } _ => { print("o0 does not match t0"); } }
+match o1 { R(x) => { print("o1 matches t0"); } _ => { print("o1 does not match t0"); } }
+for i in 0..3 {
+  rec P(a) { fn id(self) { return i; } }
+  let p = P(i);
+  print(p.id(), p.a, p);
+}

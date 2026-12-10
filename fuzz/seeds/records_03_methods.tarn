@@ -1,0 +1,8 @@
+# methods take self explicitly and are called with dot syntax
+rec Vec(x, y) {
+  fn len2(self) { return self.x * self.x + self.y * self.y; }
+  fn add(self, o) { return Vec(self.x + o.x, self.y + o.y); }
+  fn scale(self, k) { return Vec(self.x * k, self.y * k); }
+}
+let a = Vec(3, 4);
+print(a.len2(), a.add(Vec(1, 1)), a.scale(2).len2(), a.add(a).add(a));

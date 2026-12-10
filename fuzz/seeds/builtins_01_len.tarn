@@ -1,0 +1,5 @@
+# len of strings (bytes) and lists
+print(len(""), len("abc"), len("a b"), len("\n"), len("\x00\x01"));
+print(len([]), len([[]]), len([1, 2, 3]), len([[1, 2], [3]]));
+let s = "é";
+print(len(s));

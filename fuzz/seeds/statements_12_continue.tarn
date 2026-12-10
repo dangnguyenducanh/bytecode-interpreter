@@ -1,0 +1,14 @@
+# continue jumps to the next iteration (and still runs the for increment)
+for i in 0..6 {
+  if i % 2 == 0 { continue; }
+  print(i);
+}
+let n = 0; let odd = 0;
+while n < 6 {
+  n = n + 1;
+  if n % 2 == 0 { continue; }
+  odd = odd + n;
+}
+print(odd);
+for x in [1, 2, 3, 4] { if x < 3 { continue; } print(x); }
+for a in 0..2 { for b in 0..3 { if b == 1 { continue; } print(a, b); } }

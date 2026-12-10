@@ -17,6 +17,8 @@ IMPLS = {
     "tarn": {"argv": [os.path.join(ROOT, "build/release/tarn")], "env": {}, "timeout": 10},
     "tarn-asan": {"argv": [os.path.join(ROOT, "build/asan/tarn")], "env": {}, "timeout": 30},
     "tarn-asan-stress": {"argv": [os.path.join(ROOT, "build/asan/tarn"), "--gc-stress"], "env": {}, "timeout": 60},
+    # line-coverage build; tools/coverage.py sets LLVM_PROFILE_FILE through the environment
+    "tarn-cov": {"argv": [os.path.join(ROOT, "build/cov/tarn")], "env": {}, "timeout": 30},
     "tarn-tw": {"argv": [os.path.join(ROOT, "build/release/tarn-tw")], "env": {}, "timeout": 10},
 }
 

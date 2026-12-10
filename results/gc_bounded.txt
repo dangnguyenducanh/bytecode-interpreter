@@ -1,0 +1,2 @@
+# tools/gc_check.py (build/release/tarn --stats); host load average 38.80029296875
+garbage program: 21 collections, 36519686 bytes freed (34.8x the first threshold), gc time 21.4 ms, peak heap 9527409 bytes, heap at exit 7624083 bytes -> bounded

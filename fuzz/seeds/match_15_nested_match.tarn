@@ -1,0 +1,17 @@
+# match inside match arms and inside loops
+fn describe(v) {
+  match v {
+    [h, ..t] => {
+      match h {
+        0 => { return "starts with zero"; }
+        n if n > 0 => { return "positive head, tail " + str(len(t)); }
+        _ => { return "other head"; }
+      }
+    }
+    _ => { return "not a nonempty list"; }
+  }
+}
+print(describe([0, 1]), describe([5, 6, 7]), describe([-1]), describe(1));
+for v in [1, "a", nil, [1]] {
+  match v { 1 => { print("one"); } "a" => { print("a"); } [x] => { print("list", x); } _ => { print("other"); } }
+}

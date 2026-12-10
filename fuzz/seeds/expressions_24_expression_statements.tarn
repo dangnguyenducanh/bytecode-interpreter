@@ -1,0 +1,10 @@
+# an expression statement evaluates and discards
+1 + 2;
+"unused";
+nil;
+let x = 0;
+x = x + 1;
+x;
+[x, x];
+-x;
+print(x);

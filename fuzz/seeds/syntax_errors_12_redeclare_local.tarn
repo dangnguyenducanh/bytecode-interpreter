@@ -1,0 +1,5 @@
+# syntax error: redeclare local
+{
+  let a = 1;
+  let a = 2;
+}

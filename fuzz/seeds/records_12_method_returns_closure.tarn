@@ -1,0 +1,7 @@
+# a method can return a closure over self
+rec Acc(total) {
+  fn adder(self) { return fn(n) { self.total = self.total + n; return self.total; }; }
+}
+let a = Acc(100);
+let add = a.adder();
+print(add(1), add(2), a.total);

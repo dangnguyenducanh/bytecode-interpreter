@@ -1,0 +1,9 @@
+# functions are first-class: store, pass and return them
+fn double(x) { return x * 2; }
+fn apply(f, v) { return f(v); }
+fn twice(f, v) { return f(f(v)); }
+let g = double;
+print(g(4), apply(double, 5), twice(double, 3), apply(g, apply(g, 1)));
+let table = [double, fn(x) { return x + 1; }, str];
+for f in table { print(f(10)); }
+print(double, fn() {}, print);

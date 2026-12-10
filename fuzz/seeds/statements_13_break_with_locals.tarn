@@ -1,0 +1,14 @@
+# break and continue unwind block locals correctly
+let outside = "o";
+for i in 0..5 {
+  let a = i * 2;
+  {
+    let b = a + 1;
+    if i == 1 { continue; }
+    if i == 3 { break; }
+    print(a, b);
+  }
+}
+print(outside);
+let k = 0;
+while k < 3 { let t = k; k = k + 1; if t == 1 { continue; } print("t", t); }

@@ -1,0 +1,26 @@
+# a binary search tree with recursive methods
+rec Tree(key, left, right) {
+  fn insert(self, k) {
+    if k < self.key {
+      if self.left == nil { self.left = Tree(k, nil, nil); } else { self.left.insert(k); }
+    } else {
+      if self.right == nil { self.right = Tree(k, nil, nil); } else { self.right.insert(k); }
+    }
+  }
+  fn walk(self, out) {
+    if self.left != nil { self.left.walk(out); }
+    push(out, self.key);
+    if self.right != nil { self.right.walk(out); }
+    return out;
+  }
+  fn height(self) {
+    let l = 0; let r = 0;
+    if self.left != nil { l = self.left.height(); }
+    if self.right != nil { r = self.right.height(); }
+    if l > r { return l + 1; }
+    return r + 1;
+  }
+}
+let t = Tree(50, nil, nil);
+for k in [30, 70, 20, 40, 60, 80, 10] { t.insert(k); }
+print(t.walk([]), t.height());

@@ -1,0 +1,2 @@
+# syntax error: pattern literal minus
+match 1 { -x => { } }

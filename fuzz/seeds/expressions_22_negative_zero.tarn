@@ -1,0 +1,4 @@
+# -0 prints as 0 but is a real negative zero
+let nz = -0;
+print(nz, nz == 0, 0 * -5, -0 + 0);
+print(nz < 0, nz > 0, 1 + nz);

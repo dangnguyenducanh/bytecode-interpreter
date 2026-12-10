@@ -1,0 +1,7 @@
+# the trace lists every active frame, innermost first
+fn inner(x) { return x + nil; }
+fn middle(x) { return inner(x) + 1; }
+fn outer(x) {
+  return middle(x) * 2;
+}
+print(outer(1));

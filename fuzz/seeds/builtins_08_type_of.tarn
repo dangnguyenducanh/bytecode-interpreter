@@ -1,0 +1,5 @@
+# the seven type names, or the record name for instances
+rec Rec(a)
+print(type_of(nil), type_of(true), type_of(0), type_of("s"), type_of([]));
+print(type_of(print), type_of(fn() {}), type_of(Rec), type_of(Rec(1)));
+print(type_of(type_of(1)), type_of(1 == 1), type_of(len([])));

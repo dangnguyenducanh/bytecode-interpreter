@@ -1,0 +1,6 @@
+# left associative arithmetic, right associative assignment
+print(16 / 4 / 2, 16 / (4 / 2), 2 - 3 - 4, 2 - (3 - 4), 10 % 4 % 3);
+let a = 0; let b = 0; let c = 0;
+a = b = c = 5;
+print(a, b, c);
+print(a = 7, a);

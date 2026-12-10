@@ -1,0 +1,11 @@
+# a list of closures sharing and not sharing state
+fn make_ops() {
+  let total = 0;
+  let ops = [];
+  for i in 1..4 {
+    push(ops, fn() { total = total + i; return total; });
+  }
+  return ops;
+}
+let ops = make_ops();
+print(ops[0](), ops[1](), ops[2](), ops[0]());

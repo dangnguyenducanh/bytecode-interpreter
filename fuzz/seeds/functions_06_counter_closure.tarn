@@ -1,0 +1,8 @@
+# a closure keeps and updates a variable of the function that created it
+fn make_counter() {
+  let n = 0;
+  return fn() { n = n + 1; return n; };
+}
+let a = make_counter();
+let b = make_counter();
+print(a(), a(), a(), b(), a(), b());

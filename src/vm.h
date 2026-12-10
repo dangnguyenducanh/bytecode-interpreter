@@ -69,6 +69,8 @@ typedef struct {
   jmp_buf* oom_jmp; /* if set, an out-of-memory condition longjmps here */
 
   Buf dbuf; /* scratch buffer for the display form */
+  size_t display_limit; /* the display form of one value may not exceed this many bytes (C-only limit) */
+  bool display_overflow;
 } VM;
 
 extern VM vm;

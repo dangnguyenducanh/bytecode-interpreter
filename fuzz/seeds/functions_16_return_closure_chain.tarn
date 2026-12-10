@@ -1,0 +1,6 @@
+# currying and closures returning closures
+fn curry3(f) { return fn(a) { return fn(b) { return fn(c) { return f(a, b, c); }; }; }; }
+let add3 = curry3(fn(a, b, c) { return a + b + c; });
+print(add3(1)(2)(3));
+let add1and2 = add3(1)(2);
+print(add1and2(10), add1and2(20));

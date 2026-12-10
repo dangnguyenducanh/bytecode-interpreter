@@ -1,0 +1,3 @@
+# string without a closing quote: error is on the line of the string
+print(1);
+print("abc);

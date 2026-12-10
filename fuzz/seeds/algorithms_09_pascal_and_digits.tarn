@@ -1,0 +1,13 @@
+# known answers: row 10 of Pascal's triangle; digit sums: 2^15 -> 26, 10! -> 27
+let row = [1];
+for r in 0..10 {
+  let next = [1];
+  for i in 1..len(row) { push(next, row[i - 1] + row[i]); }
+  push(next, 1);
+  row = next;
+}
+print(row);
+fn digit_sum(n) { let s = 0; while n > 0 { s = s + n % 10; n = floor(n / 10); } return s; }
+let p = 1; for i in 0..15 { p = p * 2; }
+let f = 1; for i in 1..11 { f = f * i; }
+print(p, digit_sum(p), f, digit_sum(f));

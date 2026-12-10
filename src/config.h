@@ -12,7 +12,7 @@
 #define TARN_CONFIG_H
 
 #define FRAMES_MAX 1000      /* call depth besides the script frame (D11) */
-#define STACK_MAX (1 << 18)  /* value stack slots; functions declare how many they need */
+#define STACK_MAX (1 << 20)  /* value stack slots; functions declare how many they need */
 #define LOCALS_MAX 256
 #define UPVALUES_MAX 256
 #define CONSTANTS_MAX 65536

@@ -1,0 +1,9 @@
+# arguments are evaluated left to right, before the call
+let log = [];
+fn note(x) { push(log, x); return x; }
+fn three(a, b, c) { return a * 100 + b * 10 + c; }
+print(three(note(1), note(2), note(3)));
+print(log);
+fn first() { push(log, "first"); return fn(a, b) { return a - b; }; }
+print(first()(note(9), note(4)));
+print(log);

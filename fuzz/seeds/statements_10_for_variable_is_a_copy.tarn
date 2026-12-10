@@ -1,0 +1,9 @@
+# assigning to the loop variable does not change the iteration
+for i in 0..4 {
+  print(i);
+  i = i + 100;
+  print(i);
+}
+let xs = [1, 2, 3];
+for x in xs { x = x * 10; }
+print(xs);

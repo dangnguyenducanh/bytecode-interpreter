@@ -1,0 +1,4 @@
+# runtime error: set unknown field
+rec P(x)
+let p = P(1);
+p.y = 2;

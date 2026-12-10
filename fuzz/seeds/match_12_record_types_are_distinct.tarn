@@ -1,0 +1,7 @@
+# two records with the same shape are different types
+rec A(v)
+rec B(v)
+fn which(x) { match x { A(v) => { return "A" + str(v); } B(v) => { return "B" + str(v); } _ => { return "?"; } } }
+print(which(A(1)), which(B(2)), which(3));
+fn make() { rec A(v) {} return A(9); }
+print(which(make()));

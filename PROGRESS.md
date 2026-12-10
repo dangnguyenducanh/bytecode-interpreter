@@ -3,7 +3,7 @@
 ## Status
 - [x] SPEC.md written (spec step). Build steps 1-4 defined in SPEC.md "Build steps".
 - [x] Step 1: language, Python reference, golden tests (M1-M3): done, see "Step 1 report" below
-- [ ] Step 2: C VM, GC, sanitizers, fuzz harnesses (M4-M6 harness)
+- [x] Step 2: C VM, GC, sanitizers, fuzz harnesses (M4-M6 harness): done, see "Step 2 report" below
 - [ ] Step 3: benchmarks, optimizations, tarn-tw (M7-M8)
 - [ ] Step 4: fuzz campaign, README (M6 campaign, M9)
 
@@ -62,3 +62,37 @@ Every `.out`/`.err` was produced by `make bless` and then read against its progr
 - The shared `~/.local` site-packages breaks `pytest` plugin loading unless `PYTHONNOUSERSITE=1` is set; the Makefile exports it.
 - The host runs at load 30-38, so timings are only sanity numbers; no benchmark was run in this step.
 - Nothing is running in the background; no jobs are left behind.
+
+## Step 2 report (C VM, GC, sanitizers, fuzz harnesses; M4, M5, M6 harness)
+
+### What was built
+- M4: `src/` = lexer, Pratt compiler fused with a single-pass emitter, stack VM with call frames, closures and upvalues, records with methods, lists, `match`, the 12 natives, disassembler and instruction trace (`--dis`, `--trace`), CLI (`tarn [--dis] [--trace] [--gc-stress] [--gc-log] [--stats] [--heap-limit-mb N] FILE`). Baseline representation: 16-byte tagged values, `switch` dispatch, hash lookups; the inline-cache operands are emitted but unused. Every source file starts with a header comment.
+- M5: mark-and-sweep collector with a weak intern table, `--gc-stress`, `--gc-log`, `--stats`, heap limit; `tests/c/unit.c` (2691 checks: tables, interning, line table, number formatting, lexer, random object graphs with cycles, weak string table, bounded heap, shape ids, heap-limit unwind, whole programs); `tools/gc_check.py`; `tests/regress/shape_id_01` (D18).
+- M6 harness: `fuzz/fuzz_compile.c`, `fuzz/fuzz_vm.c`, `fuzz/tarn.dict` (51 entries), `fuzz/seeds/` (274 golden programs, 1.1 MB), `fuzz/run_fuzz.sh`, `make fuzz-build`.
+- Makefile variants `release`, `debug`, `asan` (ASan+UBSan), `cov`, `fuzz`; targets `test`, `test-asan-stress`, `gc-check`, `check`, `cov`, `fuzz-build`.
+
+### Commands and measured numbers (host load average 41-44 during these runs, cores 3-4)
+- `make test`: golden suite **279/279 on `ref` and 279/279 on `tarn`** (the 277 of Step 1, plus `limits/21_deep_calls_many_locals` and `tests/regress/shape_id_01`), 2691 unit checks, 0 failures in release, release `--stress`, ASan+UBSan and ASan+UBSan `--stress`; pytest 89 passed.
+- `make test-asan-stress` (ASan+UBSan build with `--gc-stress`, collection before every allocation): **279/279 passed, 0 sanitizer reports**.
+- `make check`: green (test, `gc-check`, difftest smoke 200, fmt selfcheck 100000, C-vs-Python number format).
+- `make fmt-c`: the C display form of the 10^6 doubles of `fmt_check --emit` has md5 5d5336176513dd99af51493f4b77f3a1, equal to `results/fmt_python.md5`.
+- `make gc-check` -> `results/gc_bounded.txt`: a program that allocates 34.8x the first `next_gc` in garbage: 21 collections, 36.5 MB freed, peak heap 9.5 MB, heap at exit 7.6 MB -> bounded.
+- `make cov` -> `results/coverage.txt`: line coverage of `src/` by golden suite + unit tests + CLI invocations **96.2 %** (98 of 2605 lines missed; regions 93.8 %, branches 86.7 %); the lowest file is `main.c` at 86.5 %. The minimum was 85 %.
+- Differential testing (`tools/difftest.py`, lines in `results/difftest.txt`): `ref` vs `tarn` seeds 0..999 identical; seeds 1000..20999: 19999 identical, 0 mismatches, 1 timeout; that one (seed 5783) prints 65 MB and takes the Python oracle 21 s, so the tool now repeats a timed-out program once with a 6x limit, and it agrees (identical). Total **21 000 programs, 0 mismatches**. In addition `ref` vs `tarn-asan-stress` seeds 30000..33499: 3500 identical, 0 mismatches, 0 timeouts. Exit codes over the 20 000-program run: 0 for 17590, 65 for 814, 70 for 1595.
+- Fuzz smoke (counts toward the 8 CPU-hour budget; 2 cores each, `fuzz/run_fuzz.sh`, seeds = golden programs, dictionary on): `fuzz_compile` 313 s wall = 0.174 CPU-h, about 8.2 million executions, `cov` 714, `ft` 4104, corpus 802, **0 crashes**; `fuzz_vm` 315 s wall = 0.175 CPU-h, about 4.6 million executions, `cov` 1178, `ft` 6495, corpus 1057, **0 crashes** (second run, after the harness fix below; the first `fuzz_vm` run of 300 s = 0.167 CPU-h is counted too). Smoke total 0.516 CPU-h, so 0.35 of the 0.67 reserve is gone; campaigns in Step 4 must plan for 7.33 + 0.17 = 7.5 h, still under 8 h.
+
+### Findings
+- The first `fuzz_vm` smoke reported 2 `timeout` artifacts (5 s limit). Both were the same program: `while n < 3 { push(fs, fn() {...}); }` (an infinite loop that keeps allocating). Cause: harness, not VM. In stress mode every allocation runs a collection that marks all live objects, so 200000 steps with a growing live set take 12.5 s under ASan. Fix in `fuzz_vm.c`: `max_steps = 20000` when `gc_stress`, 200000 otherwise; the two reproducers now run in 0.17 s. They are not VM crashes, so there is no regression test; they were moved to `private/crashes_triaged/`.
+- `fuzz_vm` found no real VM bug in 4.6 million executions; two earlier differential findings were already fixed before this report and live in the commits: display form of a self-containing list has exponential size (`display form too large` at 2^30 bytes, C-only limit, D-note in DESIGN 12.7), and the value stack was enlarged to 2^20 slots after the 200-locals-at-depth-1000 case (DESIGN 12.4).
+
+### Decisions (additions)
+| # | Decision | Reason |
+|---|----------|--------|
+| D31 | C-only limits: value stack 2^20 slots (`stack overflow`), display form of one value 2^30 bytes (`display form too large`), `--heap-limit-mb`; `ObjFunction.max_stack` computed by the compiler so the run loop never checks `sp`. | The reference has no such limits; the generator never produces programs near them, and DESIGN 12.4 and 12.7 say so. |
+| D32 | `fuzz_vm` runs 20000 steps in gc-stress mode and 200000 otherwise. | Quadratic cost of stress mode on a growing live set (finding above). |
+| D33 | `difftest` repeats a timed-out program once with a 6x limit and prints which side timed out. | A slow oracle is a generator/limit issue, a slow `tarn` would be a VM bug; both must be visible. |
+| D34 | Differential testing also runs against the ASan+stress build (3500 programs). | The 20 000 release runs do not exercise the GC-root rules; stress mode does. |
+
+### Notes
+- Nothing is running in the background; the fuzz corpora (`corpora/`, 1057 and 802 files), logs and `private/` are gitignored. Step 3 must not time anything while a fuzz job runs on cores 3-4 (none is left).
+- Not done in this step by design: benchmarks, optimizations, `tarn-tw`, README.

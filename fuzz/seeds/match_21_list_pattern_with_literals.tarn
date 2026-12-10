@@ -1,0 +1,11 @@
+# literals inside list patterns; first match wins
+fn f(v) {
+  match v {
+    [1, _] => { return "starts with 1"; }
+    [_, 1] => { return "ends with 1"; }
+    [nil, nil] => { return "two nils"; }
+    [true, ..r] => { return "true then " + str(len(r)); }
+    _ => { return "none"; }
+  }
+}
+print(f([1, 5]), f([5, 1]), f([nil, nil]), f([true, 1, 2]), f([2, 2]), f([1, 1]));

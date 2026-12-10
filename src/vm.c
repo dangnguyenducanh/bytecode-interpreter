@@ -55,6 +55,8 @@ void vm_init(void) {
   vm.oom_jmp = NULL;
   vm.dbuf.p = NULL;
   vm.dbuf.len = vm.dbuf.cap = 0;
+  vm.display_limit = (size_t)1 << 30;
+  vm.display_overflow = false;
   define_builtins();
 }
 

@@ -1,0 +1,13 @@
+# locals around a match keep their values; the scrutinee does not leak a variable
+fn f(a) {
+  let before = a * 2;
+  match a { 1 => { let in_arm = 10; before = before + in_arm; } _ => { before = before + 1; } }
+  let after = before + 1;
+  return [a, before, after];
+}
+print(f(1), f(2));
+{
+  let a = 1; let b = 2;
+  match a + b { 3 => { a = 100; } }
+  print(a, b);
+}

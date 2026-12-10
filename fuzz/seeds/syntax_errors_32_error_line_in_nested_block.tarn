@@ -1,0 +1,8 @@
+# syntax error: error line in nested block
+fn f() {
+  if true {
+    while false {
+      let x = (1 + 2;
+    }
+  }
+}

@@ -1,0 +1,11 @@
+# string literals compare by content
+fn cmd(s) {
+  match s {
+    "start" => { return 1; }
+    "stop" => { return 2; }
+    "" => { return 0; }
+    _ => { return -1; }
+  }
+}
+print(cmd("start"), cmd("sta" + "rt"), cmd("stop"), cmd(""), cmd("STOP"), cmd(nil));
+match ["add", 1, 2] { ["add", a, b] => { print(a + b); } ["neg", a] => { print(-a); } }

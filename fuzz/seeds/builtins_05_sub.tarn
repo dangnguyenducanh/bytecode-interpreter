@@ -1,0 +1,5 @@
+# sub(s, i, j) is the bytes [i, j)
+let s = "hello world";
+print(sub(s, 0, 5), sub(s, 6, 11), sub(s, 3, 3), sub(s, 0, 0), sub(s, 11, 11));
+print(sub(s, 0, len(s)) == s, sub("", 0, 0) == "");
+for i in 0..len("abc") { print(sub("abc", i, i + 1)); }

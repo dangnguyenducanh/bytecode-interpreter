@@ -1,0 +1,17 @@
+# closures capture variables, not values: later assignments are visible
+let fs = [];
+fn run() {
+  let x = 1;
+  let f = fn() { return x; };
+  x = 2;
+  push(fs, f);
+  x = 3;
+}
+run();
+print(fs[0]());
+{
+  let y = "before";
+  let show = fn() { return y; };
+  y = "after";
+  print(show());
+}

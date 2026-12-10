@@ -1,0 +1,2 @@
+# syntax error: method without self
+rec P(x) { fn get(this) { return this.x; } }

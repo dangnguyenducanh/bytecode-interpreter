@@ -1,0 +1,10 @@
+# many temporary strings; interned strings must survive while referenced
+let keep = [];
+for i in 0..200 {
+  let s = "item-" + str(i) + "-" + str(i * i);
+  if i % 50 == 0 { push(keep, s); }
+}
+print(keep);
+let t = "";
+for i in 0..100 { t = t + "x"; }
+print(len(t), sub(t, 0, 3), sub(t, 97, 100));

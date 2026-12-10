@@ -1,0 +1,12 @@
+# lists are mutable and aliased
+let a = [1, 2, 3];
+let b = a;
+b[0] = "changed";
+print(a, b, a == b);
+let c = [a, a];
+c[0][1] = "via c";
+print(a, c);
+let grid = [[0, 0], [0, 0]];
+grid[1][0] = 5;
+grid[0][1] = grid[1][0] + 1;
+print(grid);

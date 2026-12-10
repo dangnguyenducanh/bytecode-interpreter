@@ -1,0 +1,7 @@
+# list literals: empty, nested, expressions, heterogeneous
+let a = 3;
+print([], [1], [1, 2, 3], [a, a + 1, a * 2]);
+print([[], [[]], [1, [2, [3]]]]);
+print([nil, true, false, 1.5, "s", [], print]);
+print(len([1, 2, 3]), len([[1, 2], [3]]), len([]));
+print([1, 2][0], [1, [2, 3]][1][0], ["a", "b"][1]);

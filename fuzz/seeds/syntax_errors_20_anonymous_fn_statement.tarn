@@ -1,0 +1,2 @@
+# a statement cannot start with an anonymous function: 'fn' must be followed by a name
+fn() { print(1); }();

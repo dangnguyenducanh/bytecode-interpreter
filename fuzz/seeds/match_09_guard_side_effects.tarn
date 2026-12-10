@@ -1,0 +1,9 @@
+# guards run in order and stop at the first success
+let log = [];
+fn g(name, result) { push(log, name); return result; }
+match 1 {
+  a if g("first", false) => { push(log, "body1"); }
+  b if g("second", true) => { push(log, "body2"); }
+  c if g("third", true) => { push(log, "body3"); }
+}
+print(log);

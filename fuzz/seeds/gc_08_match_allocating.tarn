@@ -1,0 +1,16 @@
+# match with rest patterns allocates new lists while other values are live
+fn sum(xs) { match xs { [] => { return 0; } [h, ..t] => { return h + sum(t); } } }
+let data = [];
+for i in 0..50 { push(data, i); }
+let total = 0;
+for rep in 0..10 { total = total + sum(data); }
+print(total);
+fn concat(a, b) { let out = []; for x in a { push(out, x); } for x in b { push(out, x); } return out; }
+fn flatten(v) {
+  match v {
+    [] => { return []; }
+    [h, ..t] => { return concat(flatten(h), flatten(t)); }
+    x => { return [x]; }
+  }
+}
+print(flatten([1, [2, [3, [4]], 5], [], [[6]]]));

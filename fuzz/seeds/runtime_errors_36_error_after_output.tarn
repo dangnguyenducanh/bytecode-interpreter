@@ -1,0 +1,5 @@
+# output printed before the error still appears on stdout
+for i in 0..5 {
+  print("i =", i);
+  if i == 2 { print(undefined_name); }
+}

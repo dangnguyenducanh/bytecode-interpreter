@@ -1,2 +1,6 @@
 2026-12-10 ref vs ref seeds 0..999: 1000 identical (exit 0: 869, 65: 47, 70: 84), 0 mismatches, 0 timeouts
 2026-12-10 ref vs tarn seeds 0..999: 1000 identical (exit 0: 869, 65: 47, 70: 84), 0 mismatches, 0 timeouts
+2026-12-10 ref vs tarn seeds 1000..20999: 19999 identical (exit 0: 17590, 65: 814, 70: 1595), 0 mismatches, 1 timeouts
+2026-12-10 ref vs tarn seeds 5783..5783: 1 identical (exit 0: 1, 65: 0, 70: 0), 0 mismatches, 0 timeouts
+2026-12-10 ref vs tarn-asan-stress seeds 30000..30499: 500 identical (exit 0: 439, 65: 19, 70: 42), 0 mismatches, 0 timeouts
+2026-12-10 ref vs tarn-asan-stress seeds 30500..33499: 3000 identical (exit 0: 2675, 65: 115, 70: 210), 0 mismatches, 0 timeouts

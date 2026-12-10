@@ -3,7 +3,8 @@
 #   make all-variants      release, debug and asan builds, the C unit tests, the number-format tool
 #   make test              golden suite on ref and tarn, C unit tests, pytest
 #   make test-asan-stress  golden suite on the ASan+UBSan build with --gc-stress
-#   make check             test + differential smoke + number-format checks
+#   make gc-check          bounded-heap check of the collector (results/gc_bounded.txt)
+#   make check             test + gc-check + differential smoke + number-format checks
 #   make bless             rewrite tests/**/*.out/.err from the reference (review with git diff!)
 #   make cov               line coverage of src/ by the golden suite and unit tests (results/coverage.txt)
 #   make fuzz-build        libFuzzer harnesses (build/fuzz/)
@@ -27,7 +28,7 @@ LDFLAGS_asan   = -fsanitize=address,undefined
 LDFLAGS_cov    = -fprofile-instr-generate
 
 .PHONY: help all all-variants test test-golden test-pytest test-c test-asan-stress check bless gen-report \
-        ref-sanity difftest-smoke fmt-selfcheck fmt-c cov fuzz-build clean
+        ref-sanity difftest-smoke fmt-selfcheck fmt-c cov fuzz-build gc-check clean
 
 all: build/release/tarn
 
@@ -50,7 +51,7 @@ $(foreach v,release debug asan cov,$(eval $(call VARIANT,$(v))))
 all-variants: build/release/tarn build/debug/tarn build/asan/tarn build/release/unit build/asan/unit build/release/fmt_c
 
 help:
-	@sed -n '2,11p' Makefile
+	@sed -n '2,12p' Makefile
 
 test: test-golden test-c test-pytest
 
@@ -78,7 +79,10 @@ fmt-selfcheck:
 fmt-c: build/release/fmt_c
 	$(PY) tools/fmt_check.py --emit 1000000 | build/release/fmt_c | $(PY) tools/fmt_check.py --compare-md5 results/fmt_python.md5
 
-check: test difftest-smoke fmt-selfcheck fmt-c
+gc-check: build/release/tarn
+	$(RUN) $(PY) tools/gc_check.py
+
+check: test gc-check difftest-smoke fmt-selfcheck fmt-c
 
 bless:
 	$(RUN) $(PY) tools/run_golden.py ref --bless
@@ -86,8 +90,7 @@ bless:
 cov: build/cov/tarn build/cov/unit
 	$(PY) tools/coverage.py
 
-fuzz-build:
-	$(PY) tools/fuzz_build.py
+fuzz-build: build/fuzz/fuzz_compile build/fuzz/fuzz_vm
 
 gen-report:
 	$(PY) tools/gen_prog.py --report --n 5000 --write tools/GEN_COVERAGE.md
@@ -97,3 +100,10 @@ ref-sanity:
 
 clean:
 	$(RM) -r build
+
+# libFuzzer harnesses (SPEC section 8): the whole runtime plus ASan, UBSan and a step limit.
+FUZZ_CFLAGS = -O1 -g -fsanitize=fuzzer,address,undefined,float-cast-overflow -fno-sanitize-recover=all \
+              -DTARN_STEP_LIMIT=1 -Isrc
+build/fuzz/%: fuzz/%.c $(SRC) $(wildcard src/*.h)
+	@mkdir -p build/fuzz
+	$(CC) $(WARN) $(FUZZ_CFLAGS) fuzz/$*.c $(SRC) -o $@ -lm

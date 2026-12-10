@@ -1,0 +1,2 @@
+# syntax error: pattern missing arrow
+match 1 { 1 { print(1); } }

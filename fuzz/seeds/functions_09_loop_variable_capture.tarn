@@ -1,0 +1,13 @@
+# each iteration has its own variable: closures see their own value
+let fs = [];
+for i in 0..3 { push(fs, fn() { return i; }); }
+for f in fs { print(f()); }
+let gs = [];
+for x in ["a", "b", "c"] { push(gs, fn() { return x + x; }); }
+for g in gs { print(g()); }
+let hs = [];
+for i in 0..3 {
+  let sq = i * i;
+  push(hs, fn() { sq = sq + 1; return sq; });
+}
+print(hs[0](), hs[1](), hs[2](), hs[2](), hs[1]());

@@ -1,0 +1,13 @@
+# binary search over a sorted list
+fn search(xs, target) {
+  let lo = 0; let hi = len(xs) - 1;
+  while lo <= hi {
+    let mid = floor((lo + hi) / 2);
+    if xs[mid] == target { return mid; }
+    if xs[mid] < target { lo = mid + 1; } else { hi = mid - 1; }
+  }
+  return -1;
+}
+let xs = [];
+for i in 0..100 { push(xs, i * 3); }
+print(search(xs, 0), search(xs, 297), search(xs, 150), search(xs, 151), search(xs, -3), search([], 1));

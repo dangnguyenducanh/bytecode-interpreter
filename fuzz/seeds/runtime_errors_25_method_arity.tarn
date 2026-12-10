@@ -1,0 +1,5 @@
+# the arity message does not count self
+rec P(x) { fn add(self, a, b) { return self.x + a + b; } }
+let p = P(1);
+print(p.add(1, 2));
+print(p.add(1));

@@ -1,0 +1,4 @@
+# known answers: fib(30) = 832040 (iterative), fib(20) = 6765 (recursive)
+fn fib_iter(n) { let a = 0; let b = 1; for i in 0..n { let t = a + b; a = b; b = t; } return a; }
+fn fib_rec(n) { if n < 2 { return n; } return fib_rec(n - 1) + fib_rec(n - 2); }
+print(fib_iter(30), fib_rec(20), fib_iter(50), fib_iter(0), fib_iter(1));

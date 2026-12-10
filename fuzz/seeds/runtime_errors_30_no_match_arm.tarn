@@ -1,0 +1,4 @@
+# runtime error: no match arm
+fn f(v) { match v { 1 => { return "one"; } 2 => { return "two"; } } }
+print(f(2));
+print(f(3));

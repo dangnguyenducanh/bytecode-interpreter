@@ -1,0 +1,25 @@
+# palindromes, word counts and a Caesar shift using index_of on the alphabet
+fn reverse_str(s) { let out = ""; for i in 0..len(s) { out = s[i] + out; } return out; }
+fn is_pal(s) { return s == reverse_str(s); }
+print(is_pal("racecar"), is_pal("tarn"), is_pal(""), reverse_str("stressed"));
+fn split_words(s) {
+  let words = []; let cur = "";
+  for i in 0..len(s) {
+    if s[i] == " " { if len(cur) > 0 { push(words, cur); cur = ""; } } else { cur = cur + s[i]; }
+  }
+  if len(cur) > 0 { push(words, cur); }
+  return words;
+}
+let ws = split_words("the quick  brown fox jumps over the lazy dog");
+print(len(ws), ws[2], join(ws, "-"));
+let alpha = "abcdefghijklmnopqrstuvwxyz";
+fn index_of(s, c) { for i in 0..len(s) { if s[i] == c { return i; } } return -1; }
+fn shift(s, k) {
+  let out = "";
+  for i in 0..len(s) {
+    let at = index_of(alpha, s[i]);
+    if at < 0 { out = out + s[i]; } else { out = out + alpha[(at + k) % 26]; }
+  }
+  return out;
+}
+print(shift("hello world", 3), shift(shift("hello world", 3), 23));

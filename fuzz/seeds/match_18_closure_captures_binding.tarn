@@ -1,0 +1,8 @@
+# closures capture pattern bindings per arm execution
+let fs = [];
+for v in [[1, 2], [3, 4], [5, 6]] {
+  match v { [a, b] => { push(fs, fn() { a = a + b; return a; }); } }
+}
+print(fs[0](), fs[1](), fs[2](), fs[0]());
+fn make(v) { match v { [h, ..t] => { return fn() { return [h, len(t)]; }; } } }
+print(make([1, 2, 3])(), make(["x"])());

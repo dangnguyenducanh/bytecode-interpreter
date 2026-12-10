@@ -1,0 +1,10 @@
+# let with and without initializer; redefinition of a global is allowed
+let a;
+let b = 2;
+print(a, b);
+let b = "now a string";
+print(b);
+let c = b;
+print(c);
+a = 1;
+print(a);

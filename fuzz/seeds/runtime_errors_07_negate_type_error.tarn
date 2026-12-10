@@ -1,0 +1,3 @@
+# unary minus needs a number
+let s = "x";
+print(-s);

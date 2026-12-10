@@ -1,0 +1,7 @@
+# sub-patterns bind field values
+rec Pair(a, b)
+match Pair(1, "x") { Pair(p, q) => { print(q, p); } }
+match Pair(Pair(1, 2), [3, 4]) {
+  Pair(Pair(a, b), [c, d]) => { print(a + b + c + d); }
+}
+match Pair("k", [1, 2, 3]) { Pair("k", [h, ..t]) => { print(h, t); } }

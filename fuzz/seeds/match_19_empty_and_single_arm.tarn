@@ -1,0 +1,4 @@
+# a match with one arm that always matches
+match 1 { x => { print("only", x); } }
+match nil { _ => { } }
+print("done");

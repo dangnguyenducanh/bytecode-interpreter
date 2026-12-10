@@ -1,0 +1,9 @@
+# for i in a..b iterates a, a+1, ... while < b; bounds are evaluated once
+for i in 0..4 { print(i); }
+for i in 3..3 { print("empty"); }
+for i in 5..2 { print("empty"); }
+for i in -2..1 { print(i); }
+let n = 3;
+for i in 0..n { n = 10; print(i); }
+print(n);
+for i in 0.5..3 { print(i); }

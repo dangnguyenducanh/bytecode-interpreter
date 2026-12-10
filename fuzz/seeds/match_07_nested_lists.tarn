@@ -1,0 +1,10 @@
+# patterns nest arbitrarily
+fn f(v) {
+  match v {
+    [[a, b], [c, d]] => { return a + b + c + d; }
+    [[a], [b, ..r]] => { return [a, b, r]; }
+    [[], x] => { return x; }
+    _ => { return "no"; }
+  }
+}
+print(f([[1, 2], [3, 4]]), f([[1], [2, 3, 4]]), f([[], "second"]), f([[1, 2, 3], []]));

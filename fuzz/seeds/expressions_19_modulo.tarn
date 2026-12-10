@@ -1,0 +1,5 @@
+# % is fmod: result has the sign of the dividend
+print(10 % 3, -10 % 3, 10 % -3, -10 % -3);
+print(5.25 % 1, -5.25 % 1, 7 % 7, 0 % 3, 1 % 1e300);
+print(255 % 16, 1000000 % 7, 2 % 5);
+for i in -3..4 { print(i % 3); }

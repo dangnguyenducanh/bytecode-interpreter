@@ -1,0 +1,6 @@
+# a global with a builtin's name replaces it for the whole program
+print(len([1, 2]));
+let len = fn(x) { return "mine"; };
+print(len([1, 2]));
+fn show() { return len("abc"); }
+print(show());

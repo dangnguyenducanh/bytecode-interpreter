@@ -1,0 +1,16 @@
+# literal patterns: numbers, strings, bools, nil; first matching arm wins
+fn name(v) {
+  match v {
+    0 => { return "zero"; }
+    1 => { return "one"; }
+    -1 => { return "minus one"; }
+    2.5 => { return "two and a half"; }
+    "hi" => { return "greeting"; }
+    true => { return "yes"; }
+    false => { return "no"; }
+    nil => { return "nothing"; }
+    _ => { return "other"; }
+  }
+}
+print(name(0), name(1), name(-1), name(2.5), name("hi"), name(true), name(false), name(nil));
+print(name(3), name("ho"), name([]), name(print));

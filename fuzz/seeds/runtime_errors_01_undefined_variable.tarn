@@ -1,0 +1,4 @@
+# reading a global that was never defined
+print("before");
+print(missing);
+print("after");

@@ -1,0 +1,12 @@
+# methods are closures over the scope they were declared in
+fn make_class(prefix) {
+  rec Tag(name) { fn show(self) { return prefix + ":" + self.name; } }
+  return Tag;
+}
+let A = make_class("A");
+let B = make_class("B");
+print(A("x").show(), B("y").show(), A("z").show());
+let counter = 0;
+rec Auto(id) { fn next(self) { counter = counter + 1; return self.id * 100 + counter; } }
+let o = Auto(7);
+print(o.next(), o.next(), counter);

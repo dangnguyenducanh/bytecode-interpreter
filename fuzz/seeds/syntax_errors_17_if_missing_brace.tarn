@@ -1,0 +1,2 @@
+# syntax error: if missing brace
+if true print(1);

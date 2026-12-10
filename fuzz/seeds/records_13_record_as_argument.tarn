@@ -1,0 +1,11 @@
+# records are passed and returned by reference
+rec Box(v)
+fn set(b, x) { b.v = x; }
+fn make(x) { return Box(x); }
+let b = make(1);
+set(b, 2);
+print(b, make(b.v + 1));
+fn swap(p) { let t = p.v[0]; p.v[0] = p.v[1]; p.v[1] = t; }
+let pair = Box([1, 2]);
+swap(pair);
+print(pair);

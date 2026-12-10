@@ -1,0 +1,8 @@
+# push appends and returns nil; pop removes and returns the last item
+let xs = [];
+print(push(xs, 1), push(xs, "two"), push(xs, [3]));
+print(xs, len(xs));
+print(pop(xs), pop(xs), xs);
+print(pop(xs), xs, len(xs));
+push(xs, xs);
+print(len(xs), xs[0] == xs);

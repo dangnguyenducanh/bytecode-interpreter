@@ -233,6 +233,12 @@ static void put_quoted(Buf* b, const ObjString* s) {
 
 void display_value(Buf* b, Value v, int depth) {
   char tmp[32];
+  /* A list that contains itself several times has an exponentially large display form
+   * (depth is capped, breadth is not): stop at a fixed size, the caller reports the error. */
+  if (b->len > vm.display_limit) {
+    vm.display_overflow = true;
+    return;
+  }
   switch (v.type) {
     case VAL_NIL: put_str(b, "nil"); return;
     case VAL_BOOL: put_str(b, AS_BOOL(v) ? "true" : "false"); return;

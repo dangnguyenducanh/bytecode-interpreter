@@ -1,0 +1,20 @@
+# a closure two and three levels deep captures from the right enclosing function
+fn outer() {
+  let a = "a";
+  fn middle() {
+    let b = "b";
+    fn inner() {
+      let c = "c";
+      return fn() { return a + b + c; };
+    }
+    return inner();
+  }
+  return middle();
+}
+print(outer()());
+fn counter3() {
+  let n = 0;
+  return fn() { return fn() { return fn() { n = n + 1; return n; }; }; };
+}
+let k = counter3();
+print(k()()(), k()()(), k()()());

@@ -1,0 +1,2 @@
+# builtin error: push error
+push("not a list", 1);

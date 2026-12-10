@@ -1,0 +1,9 @@
+# anonymous functions as values and immediately applied
+let sq = fn(x) { return x * x; };
+print(sq(7));
+print(fn(a, b) { return a - b; }(10, 3));
+let compose = fn(f, g) { return fn(x) { return f(g(x)); }; };
+let inc = fn(x) { return x + 1; };
+print(compose(sq, inc)(4), compose(inc, sq)(4));
+let noop = fn() {};
+print(noop());

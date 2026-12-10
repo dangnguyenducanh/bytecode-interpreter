@@ -1,0 +1,4 @@
+# only the first error is reported; this file has three
+let a = ;
+let b = ;
+let = ;

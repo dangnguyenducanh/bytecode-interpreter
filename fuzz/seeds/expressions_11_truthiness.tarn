@@ -1,0 +1,7 @@
+# only nil and false are falsy: 0, "" and [] are truthy
+fn t(v) { if v { return "T"; } return "F"; }
+print(t(nil), t(false), t(true), t(0), t(""), t([]), t("x"), t(0.0), t(-1));
+print(t(print), t(t));
+let n = 0;
+while n { n = nil; }
+print(n);

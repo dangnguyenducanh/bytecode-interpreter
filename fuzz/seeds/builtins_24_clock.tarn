@@ -1,0 +1,6 @@
+# clock() is CPU seconds: a non-negative number that never decreases
+let a = clock();
+let s = 0;
+for i in 0..1000 { s = s + i; }
+let b = clock();
+print(type_of(a), a >= 0, b >= a, s);

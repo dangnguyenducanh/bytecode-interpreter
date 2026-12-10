@@ -1,0 +1,3 @@
+# call depth is limited to 1000 frames
+fn down(n) { return down(n + 1); }
+down(0);

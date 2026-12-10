@@ -1,0 +1,8 @@
+# join concatenates a list of strings with a separator
+print(join(["a", "b", "c"], ","));
+print(join(["a", "b", "c"], ""));
+print(join([], "-"), join(["only"], "-"), join(["", ""], "+"));
+print(join(["x", "y"], ", ") + "!");
+let parts = [];
+for i in 0..5 { push(parts, str(i * i)); }
+print(join(parts, " "));

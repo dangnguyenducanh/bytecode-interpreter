@@ -1,0 +1,7 @@
+# call/index/field bind tighter than unary minus and not
+fn two() { return 2; }
+let xs = [5, 6];
+print(-two(), -xs[1], - two() * 3, not xs[0] == 5);
+rec P(n) {}
+let p = P(4);
+print(-p.n, - p.n - p.n, -p.n * -p.n);
