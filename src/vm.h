@@ -67,6 +67,7 @@ typedef struct {
   FILE* out;
   FILE* errout;
   jmp_buf* oom_jmp; /* if set, an out-of-memory condition longjmps here */
+  void (*trace_hook)(FILE* out); /* tarn-tw: prints the call trace instead of frames[] (NULL for the VM) */
 
 #if TARN_STATS
   uint64_t op_count[OP_COUNT];
@@ -97,5 +98,10 @@ void vm_runtime_error(const char* fmt, ...);
 void vm_runtime_error_raw(const char* msg, size_t len);
 
 void vm_print_stats(FILE* f);
+
+/* Upvalue helpers, shared with the tree-walker (src/tw): capture the stack slot `local`, or close every
+ * open upvalue that points at `last` or above. */
+ObjUpvalue* vm_capture_upvalue(Value* local);
+void vm_close_upvalues(Value* last);
 
 #endif

@@ -184,3 +184,30 @@ Every item has the same three parts.
   lexer, random object graphs with cycles, the weak intern table, bounded heap, shape ids, heap-limit unwind, a
   few whole programs) in the same four configurations; `tools/fmt_c.c` for the number format; line coverage by
   `make cov` (`results/coverage.txt`).
+
+## 13. The C tree-walker `tarn-tw` (`src/tw/`)
+- **Why**: the Python reference is 50-200x slower than any C VM only because it is Python, so "faster than my
+  tree-walker" measured against it would mostly measure the language gap. `tarn-tw` is a tree-walker in C on the
+  *same runtime* (values, interned strings, tables, records, closures with open and closed upvalues, natives,
+  display form, value stack), so the benchmark ratio `tarn-tw / tarn` isolates what compiling to bytecode buys.
+- **How**: `tw/parse.c` is `compiler.c` with the emit calls replaced by node construction (same Pratt table, same
+  nesting counter, same pending and hidden locals, same limits on locals and upvalues, hence the same first
+  syntax error). Variables are resolved at parse time to local slot, upvalue index or global slot. `tw/eval.c`
+  is one `eval()` and one `exec()` with a `switch` on the node type; `exec` returns normal, break, continue or
+  return. A call puts its arguments on the VM's value stack and the callee's locals follow them, so a call
+  allocates nothing; a method call puts the receiver first. Blocks that declare a captured local close upvalues
+  on exit (also when left by break, continue or return), loops close the per-iteration variable, a failing
+  `match` arm closes its bindings: the same observable behaviour as `CLOSE_UPVAL` and `JMPF_UNWIND`.
+  A runtime error longjmps to `tw_run`; the call trace comes from a hook (`vm.trace_hook`) that prints the
+  evaluator's own frames in the format of `vm_runtime_error_raw`.
+- **GC off (D15)**: the collector never runs, so no value needs rooting and the tree-walker stays simple; memory
+  is returned at exit. This favours `tarn-tw` in allocation-heavy code (`bintrees`) and costs memory: at `full`
+  size the peak RSS is 0.66 GB for `bintrees`, 0.78 GB for `methods`, 0.57 GB for `strbuild` (cap: 4 GB).
+- **Alternative**: an environment-chain interpreter with hash-map scopes (jlox style). It would be 3-10x slower
+  than this one and would make the ratio look better for the VM than it deserves.
+- **Trade-off**: the nesting depth of a program is a language limit (200), but one Tarn call is several nested C
+  calls and a call depth of 1000 is a limit too, so `main_tw.c` runs the evaluation in a thread with a 1 GiB stack
+  (virtual memory, touched only as deep as the program goes). The bytecode-only limits (65536 constants,
+  16-bit jumps, inline-cache slots) do not exist in `tarn-tw`; no golden program reaches them.
+- **Tests**: the whole golden suite (284 of 284, also under ASan+UBSan), a differential run against `ref`, and the
+  five benchmark outputs at full size.

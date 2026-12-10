@@ -102,6 +102,7 @@ ObjFunction* new_function(void) {
   f->upvalue_count = 0;
   f->ic_count = 0;
   f->ics = NULL;
+  f->tw = NULL;
   f->max_stack = 0;
   f->name = NULL;
   chunk_init(&f->chunk);

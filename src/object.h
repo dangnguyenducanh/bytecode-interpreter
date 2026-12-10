@@ -58,6 +58,7 @@ typedef struct {
   int max_stack;     /* value-stack slots the frame can need (see compiler.c) */
   Chunk chunk;
   ObjString* name;   /* NULL: anonymous or script */
+  void* tw;          /* tarn-tw: the function's AST (src/tw/ast.h); NULL for the bytecode VM */
 } ObjFunction;
 
 typedef struct ObjUpvalue {

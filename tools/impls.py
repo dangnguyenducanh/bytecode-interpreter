@@ -27,6 +27,9 @@ def spec_of(name):
     """IMPLS[name], or for `tarn@VARIANT[:stress]` the binary build/VARIANT/tarn (ablation and sanitizer variants)."""
     if name in IMPLS:
         return IMPLS[name]
+    if name.startswith("tarn-tw@"):
+        variant = name[8:]
+        return {"argv": [os.path.join(ROOT, "build", variant, "tarn-tw")], "env": {}, "timeout": 60 if "asan" in variant else 10}
     if name.startswith("tarn@"):
         variant, _, mode = name[5:].partition(":")
         argv = [os.path.join(ROOT, "build", variant, "tarn")] + (["--gc-stress"] if mode == "stress" else [])

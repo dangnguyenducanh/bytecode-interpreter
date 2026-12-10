@@ -13,6 +13,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <math.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -102,6 +103,9 @@ static inline ValueType value_type(Value v) { return v.type; }
 
 /* Only nil and false are falsy (SPEC 3.3). */
 #define IS_FALSY(v) (IS_NIL(v) || (IS_BOOL(v) && !AS_BOOL(v)))
+
+/* `%` of the language (SPEC 3.3): the C fmod, sign of the dividend. Callers have checked that both are finite and b != 0. */
+static inline double tarn_fmod(double a, double b) { return fmod(a, b); }
 
 typedef struct {
   int count;

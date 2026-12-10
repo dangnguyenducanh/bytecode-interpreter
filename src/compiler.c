@@ -427,7 +427,7 @@ static const ParseRule* get_rule(TokenType t);
 
 /* ------------------------------------------------------------------ literals */
 
-static double parse_number(const Token* t) {
+double compiler_parse_number(const Token* t) {
   char small[64];
   char* buf = small;
   if (t->length >= sizeof small) buf = (char*)malloc(t->length + 1);
@@ -449,7 +449,7 @@ static int hex_val(char c) {
 }
 
 /* The lexer has validated the escapes, so decoding cannot fail. */
-static Value string_constant_value(const Token* t) {
+Value compiler_string_constant(const Token* t) {
   const char* s = t->start + 1;
   const char* end = t->start + t->length - 1;
   size_t n = 0;
@@ -480,12 +480,12 @@ static Value string_constant_value(const Token* t) {
 
 static void p_number(bool can_assign) {
   (void)can_assign;
-  emit_constant(NUM_VAL(parse_number(&parser.previous)), parser.previous.line);
+  emit_constant(NUM_VAL(compiler_parse_number(&parser.previous)), parser.previous.line);
 }
 
 static void p_string(bool can_assign) {
   (void)can_assign;
-  emit_constant(string_constant_value(&parser.previous), parser.previous.line);
+  emit_constant(compiler_string_constant(&parser.previous), parser.previous.line);
 }
 
 static void p_literal(bool can_assign) {
@@ -1131,11 +1131,11 @@ static void pattern(MatchCtx* m) {
       break;
     case T_NUMBER:
       advance();
-      literal_test(m, NUM_VAL(parse_number(&t)), t.line);
+      literal_test(m, NUM_VAL(compiler_parse_number(&t)), t.line);
       break;
     case T_STRING:
       advance();
-      literal_test(m, string_constant_value(&t), t.line);
+      literal_test(m, compiler_string_constant(&t), t.line);
       break;
     case T_TRUE:
     case T_FALSE:
@@ -1151,7 +1151,7 @@ static void pattern(MatchCtx* m) {
       advance();
       if (!check(T_NUMBER)) err_cur("expected number after '-'");
       advance();
-      literal_test(m, NUM_VAL(-parse_number(&parser.previous)), parser.previous.line);
+      literal_test(m, NUM_VAL(-compiler_parse_number(&parser.previous)), parser.previous.line);
       break;
     case T_LBRACKET:
       advance();

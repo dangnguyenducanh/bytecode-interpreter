@@ -1,7 +1,7 @@
 # Tarn build and test driver.
 #   make                   build the release VM (build/release/tarn)
 #   make all-variants      release, debug and asan builds, the C unit tests, the number-format tool
-#   make test              golden suite on ref and tarn, C unit tests, pytest
+#   make test              golden suite on ref, tarn and tarn-tw, C unit tests, pytest
 #   make test-asan-stress  golden suite on the ASan+UBSan build with --gc-stress
 #   make gc-check          bounded-heap check of the collector (results/gc_bounded.txt)
 #   make check             test + gc-check + differential smoke + number-format checks
@@ -20,6 +20,7 @@ export PYTHONNOUSERSITE = 1
 
 WARN    = -std=gnu11 -Wall -Wextra -Wno-unused-parameter
 SRC     = $(filter-out src/main.c,$(wildcard src/*.c))
+TWSRC   = $(wildcard src/tw/*.c)
 CFLAGS_release = -O2 -DNDEBUG
 CFLAGS_debug   = -O0 -g -DTARN_TRACE=1
 CFLAGS_asan    = -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all
@@ -47,7 +48,7 @@ LDFLAGS_cov    = -fprofile-instr-generate
 .PHONY: help all all-variants test test-golden test-pytest test-c test-asan-stress check bless gen-report \
         ref-sanity difftest-smoke fmt-selfcheck fmt-c cov fuzz-build gc-check clean
 
-all: build/release/tarn
+all: build/release/tarn build/release/tarn-tw
 
 # Each variant builds into build/<variant>/: obj/*.o, tarn, unit (C unit tests), fmt_c.
 # -MMD keeps header dependencies in obj/*.d.
@@ -59,6 +60,11 @@ build/$(1)/tarn: $$(patsubst src/%.c,build/$(1)/obj/%.o,$(SRC) src/main.c)
 	$(CC) $(LDFLAGS_$(1)) $$^ -o $$@ -lm
 build/$(1)/unit: $$(patsubst src/%.c,build/$(1)/obj/%.o,$(SRC)) tests/c/unit.c
 	$(CC) $(WARN) $(CFLAGS_$(1)) $(LDFLAGS_$(1)) -Isrc $$^ -o $$@ -lm
+build/$(1)/obj/tw_%.o: src/tw/%.c $(wildcard src/tw/*.h) Makefile
+	@mkdir -p $$(dir $$@)
+	$(CC) $(WARN) $(CFLAGS_$(1)) -MMD -c $$< -o $$@
+build/$(1)/tarn-tw: $$(patsubst src/%.c,build/$(1)/obj/%.o,$(SRC)) $$(patsubst src/tw/%.c,build/$(1)/obj/tw_%.o,$(TWSRC))
+	$(CC) $(LDFLAGS_$(1)) $$^ -o $$@ -lm -lpthread
 build/$(1)/fmt_c: $$(patsubst src/%.c,build/$(1)/obj/%.o,$(SRC)) tools/fmt_c.c
 	$(CC) $(WARN) $(CFLAGS_$(1)) $(LDFLAGS_$(1)) -Isrc $$^ -o $$@ -lm
 endef
@@ -73,8 +79,8 @@ help:
 
 test: test-golden test-c test-pytest
 
-test-golden: build/release/tarn
-	$(RUN) $(PY) tools/run_golden.py ref tarn --jobs $(JOBS)
+test-golden: build/release/tarn build/release/tarn-tw
+	$(RUN) $(PY) tools/run_golden.py ref tarn tarn-tw --jobs $(JOBS)
 
 test-pytest:
 	$(RUN) $(PY) -m pytest -q ref/tests
@@ -85,11 +91,12 @@ test-c: build/release/unit build/asan/unit
 	build/asan/unit
 	build/asan/unit --stress
 
-test-asan-stress: build/asan/tarn
-	$(RUN) $(PY) tools/run_golden.py tarn-asan-stress --jobs $(JOBS)
+test-asan-stress: build/asan/tarn build/asan/tarn-tw
+	$(RUN) $(PY) tools/run_golden.py tarn-asan-stress tarn-tw@asan --jobs $(JOBS)
 
-difftest-smoke: build/release/tarn
+difftest-smoke: build/release/tarn build/release/tarn-tw
 	$(RUN) $(PY) tools/difftest.py --n 200 ref tarn
+	$(RUN) $(PY) tools/difftest.py --n 200 ref tarn-tw
 
 fmt-selfcheck:
 	$(RUN) $(PY) tools/fmt_check.py --selfcheck 100000

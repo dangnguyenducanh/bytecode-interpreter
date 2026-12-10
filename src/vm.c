@@ -53,6 +53,7 @@ void vm_init(void) {
   vm.out = stdout;
   vm.errout = stderr;
   vm.oom_jmp = NULL;
+  vm.trace_hook = NULL;
   vm.dbuf.p = NULL;
   vm.dbuf.len = vm.dbuf.cap = 0;
   vm.display_limit = (size_t)1 << 30;
@@ -131,7 +132,8 @@ void vm_runtime_error_raw(const char* msg, size_t len) {
   fputs("runtime error: ", vm.errout);
   fwrite(msg, 1, len, vm.errout);
   fputc('\n', vm.errout);
-  for (int i = vm.frame_count - 1; i >= 0; i--) {
+  if (vm.trace_hook) vm.trace_hook(vm.errout);
+  for (int i = vm.frame_count - 1; i >= 0 && !vm.trace_hook; i--) {
     CallFrame* f = &vm.frames[i];
     ObjFunction* fn = f->closure->function;
     int line = line_at(&fn->chunk, (int)(f->ip - fn->chunk.code) - 1);
@@ -287,7 +289,7 @@ static bool invoke(CallFrame* frame, uint16_t name_const, int argc, InlineCache*
 
 /* ------------------------------------------------------------------ upvalues */
 
-static ObjUpvalue* capture_upvalue(Value* local) {
+ObjUpvalue* vm_capture_upvalue(Value* local) {
   ObjUpvalue* prev = NULL;
   ObjUpvalue* u = vm.open_upvalues;
   while (u != NULL && u->location > local) {
@@ -304,7 +306,7 @@ static ObjUpvalue* capture_upvalue(Value* local) {
 
 /* Close every open upvalue that points at `last` or above: copy the value into
  * the upvalue and redirect `location` to it. */
-static void close_upvalues(Value* last) {
+void vm_close_upvalues(Value* last) {
   while (vm.open_upvalues != NULL && vm.open_upvalues->location >= last) {
     ObjUpvalue* u = vm.open_upvalues;
     u->closed = *u->location;
@@ -432,7 +434,7 @@ static InterpretResult run(void) {
       CASE(GETU): PUSH(*frame->closure->upvalues[READ_BYTE()]->location); NEXT();
       CASE(SETU): *frame->closure->upvalues[READ_BYTE()]->location = PEEK(0); NEXT();
       CASE(CLOSE_UPVAL):
-        close_upvalues(vm.sp - 1);
+        vm_close_upvalues(vm.sp - 1);
         vm.sp--;
         NEXT();
 
@@ -532,7 +534,7 @@ static InterpretResult run(void) {
         uint16_t off = READ_U16();
         Value cond = POP();
         if (IS_FALSY(cond)) {
-          close_upvalues(vm.sp - k); /* a guard may have captured a binding */
+          vm_close_upvalues(vm.sp - k); /* a guard may have captured a binding */
           vm.sp -= k;
           ip += off;
         }
@@ -557,7 +559,7 @@ static InterpretResult run(void) {
       }
       CASE(RET): {
         Value result = POP();
-        close_upvalues(frame->slots);
+        vm_close_upvalues(frame->slots);
         vm.frame_count--;
         if (vm.frame_count == 0) {
           vm.sp = vm.stack;
@@ -575,7 +577,7 @@ static InterpretResult run(void) {
         for (int i = 0; i < c->upvalue_count; i++) {
           uint8_t is_local = READ_BYTE();
           uint8_t index = READ_BYTE();
-          c->upvalues[i] = is_local ? capture_upvalue(frame->slots + index) : frame->closure->upvalues[index];
+          c->upvalues[i] = is_local ? vm_capture_upvalue(frame->slots + index) : frame->closure->upvalues[index];
         }
         NEXT();
       }
