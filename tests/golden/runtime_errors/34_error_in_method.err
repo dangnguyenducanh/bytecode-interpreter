@@ -1,0 +1,3 @@
+runtime error: operands must be two numbers or two strings
+  [line 2] in add()
+  [line 4] in <script>

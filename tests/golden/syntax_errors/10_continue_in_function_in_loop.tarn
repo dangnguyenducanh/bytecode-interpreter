@@ -1,0 +1,4 @@
+# a function body starts a new loop context
+for i in 0..3 {
+  let f = fn() { continue; };
+}

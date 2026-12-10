@@ -1,0 +1,14 @@
+# known answers: 5! = 120 permutations; first and last in this generation order
+let all = [];
+fn permute(prefix, rest) {
+  if len(rest) == 0 { push(all, prefix); return; }
+  for i in 0..len(rest) {
+    let next = []; let others = [];
+    for x in prefix { push(next, x); }
+    push(next, rest[i]);
+    for j in 0..len(rest) { if j != i { push(others, rest[j]); } }
+    permute(next, others);
+  }
+}
+permute([], [1, 2, 3, 4, 5]);
+print(len(all), all[0], all[len(all) - 1], all[60]);

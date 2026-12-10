@@ -1,0 +1,8 @@
+# a record type is a value; calling it with one argument per field builds an instance
+rec Point(x, y)
+let p = Point(3, 4);
+print(p, p.x, p.y, Point, type_of(p), type_of(Point));
+rec Empty()
+print(Empty(), type_of(Empty()));
+rec One(only) {}
+print(One("s"), One(nil), One([1, One(2)]));

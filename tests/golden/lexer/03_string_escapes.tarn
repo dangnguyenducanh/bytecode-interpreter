@@ -1,0 +1,7 @@
+# every escape the lexer knows
+print("tab:[\t] quote:[\"] backslash:[\\]");
+print("a\nb");
+print(len("\0"), len("\x41"), "\x41\x42\x7a", "\x4a" == "J");
+print("cr" + "\r" == "cr\r", len("\r\n"));
+print("");
+print(len(""), len("a\\b"), "\\n");

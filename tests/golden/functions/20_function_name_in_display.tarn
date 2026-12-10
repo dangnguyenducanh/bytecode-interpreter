@@ -1,0 +1,7 @@
+# display form of functions: named or anonymous, builtin
+fn named() {}
+let anon = fn() {};
+let alias = named;
+print(named, anon, alias, print, str(named), str(anon));
+print(type_of(named), type_of(anon), type_of(print));
+print([named, anon]);

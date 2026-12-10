@@ -1,0 +1,3 @@
+# a raw newline inside a string is an error
+let s = "line one
+line two";

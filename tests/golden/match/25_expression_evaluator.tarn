@@ -1,0 +1,23 @@
+# a tiny expression evaluator over records, classic use of record patterns
+rec Num(v)
+rec Add(l, r)
+rec Mul(l, r)
+rec Neg(e)
+fn eval(e) {
+  match e {
+    Num(v) => { return v; }
+    Add(l, r) => { return eval(l) + eval(r); }
+    Mul(l, r) => { return eval(l) * eval(r); }
+    Neg(x) => { return -eval(x); }
+  }
+}
+fn show(e) {
+  match e {
+    Num(v) => { return str(v); }
+    Add(l, r) => { return "(" + show(l) + " + " + show(r) + ")"; }
+    Mul(l, r) => { return show(l) + " * " + show(r); }
+    Neg(x) => { return "-" + show(x); }
+  }
+}
+let expr = Add(Mul(Num(2), Num(3)), Neg(Add(Num(1), Num(1))));
+print(show(expr), "=", eval(expr));

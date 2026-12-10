@@ -1,0 +1,2 @@
+# syntax error: underscore as value
+match 1 { _ => { print(_); } }

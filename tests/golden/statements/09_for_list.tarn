@@ -1,0 +1,15 @@
+# for x in list iterates by index; the length is re-read each time
+let xs = [10, 20, 30];
+for x in xs { print(x); }
+let sum = 0;
+for x in xs { sum = sum + x; }
+print(sum);
+let grow = [1];
+let seen = 0;
+for g in grow {
+  seen = seen + 1;
+  if len(grow) < 4 { push(grow, g + 1); }
+}
+print(seen, grow);
+for e in [] { print("never"); }
+for s in ["a", "b"] { print(s + s); }

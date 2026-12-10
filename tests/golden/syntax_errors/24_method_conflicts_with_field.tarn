@@ -1,0 +1,2 @@
+# syntax error: method conflicts with field
+rec P(x) { fn x(self) { return 1; } }

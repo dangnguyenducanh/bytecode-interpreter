@@ -1,0 +1,6 @@
+# the reported line counts comment lines and blank lines
+
+# another comment
+print(1);
+
+let x = 1 $ 2;

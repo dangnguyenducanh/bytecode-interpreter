@@ -1,0 +1,2 @@
+# builtin error: len error
+print(len(42));

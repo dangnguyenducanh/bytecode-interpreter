@@ -1,0 +1,8 @@
+# one method calling another and recursing through self
+rec Node(val, next) {
+  fn sum(self) { if self.next == nil { return self.val; } return self.val + self.next.sum(); }
+  fn length(self) { if self.next == nil { return 1; } return 1 + self.next.length(); }
+  fn describe(self) { return "sum=" + str(self.sum()) + " len=" + str(self.length()); }
+}
+let list = Node(1, Node(2, Node(3, nil)));
+print(list.sum(), list.length(), list.describe());

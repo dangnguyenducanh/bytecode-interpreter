@@ -1,0 +1,3 @@
+runtime error: pop from empty list
+  [line 2] in try_pop()
+  [line 4] in <script>

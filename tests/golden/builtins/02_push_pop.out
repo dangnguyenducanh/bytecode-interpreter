@@ -1,0 +1,5 @@
+nil nil nil
+[1, "two", [3]] 3
+[3] two [1]
+1 [] 0
+1 true

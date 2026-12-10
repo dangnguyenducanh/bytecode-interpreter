@@ -1,0 +1,8 @@
+# parameters can be captured and modified like locals
+fn adder(n) { return fn(x) { n = n + x; return n; }; }
+let a = adder(10);
+print(a(1), a(1), a(5));
+fn pair(x, y) { return [fn() { return x; }, fn() { return y; }, fn() { x = y; }]; }
+let p = pair(1, 2);
+p[2]();
+print(p[0](), p[1]());

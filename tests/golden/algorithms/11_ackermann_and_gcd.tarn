@@ -1,0 +1,9 @@
+# known answers: ackermann(2, 3) = 9, ackermann(3, 3) = 61, gcd(1071, 462) = 21
+fn ack(m, n) {
+  if m == 0 { return n + 1; }
+  if n == 0 { return ack(m - 1, 1); }
+  return ack(m - 1, ack(m, n - 1));
+}
+print(ack(2, 3), ack(3, 3));
+fn gcd(a, b) { while b != 0 { let t = a % b; a = b; b = t; } return a; }
+print(gcd(1071, 462), gcd(17, 5), gcd(0, 9));

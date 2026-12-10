@@ -1,0 +1,2 @@
+# syntax error: rec duplicate field
+rec P(x, y, x)

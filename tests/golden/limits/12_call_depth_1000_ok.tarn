@@ -1,0 +1,3 @@
+# recursion 1000 frames deep (besides the script frame) works
+fn down(n) { if n == 0 { return "bottom"; } return down(n - 1); }
+print(down(999));

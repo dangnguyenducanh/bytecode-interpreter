@@ -1,0 +1,28 @@
+# known answer: 92 solutions on an 8x8 board, the first solution found is [0, 4, 7, 5, 2, 6, 1, 3]
+let n = 8;
+let count = 0;
+let first = nil;
+let cols = [];
+fn safe(row, c) {
+  for r in 0..row {
+    let cr = cols[r];
+    if cr == c or cr - c == r - row or cr - c == row - r { return false; }
+  }
+  return true;
+}
+fn place(row) {
+  if row == n {
+    count = count + 1;
+    if first == nil { first = []; for c in cols { push(first, c); } }
+    return;
+  }
+  for c in 0..n {
+    if safe(row, c) {
+      push(cols, c);
+      place(row + 1);
+      pop(cols);
+    }
+  }
+}
+place(0);
+print(count, first);

@@ -1,0 +1,2 @@
+# runtime error: for not list
+for x in 5 { print(x); }

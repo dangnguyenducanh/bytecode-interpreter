@@ -1,0 +1,2 @@
+# syntax error: nonsense token
+let x = 1 2;

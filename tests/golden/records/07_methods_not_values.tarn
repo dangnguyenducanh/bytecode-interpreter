@@ -1,0 +1,7 @@
+# a method cannot be read as a value, but a field can
+rec R(f) { fn m(self) { return "m"; } }
+let r = R(fn() { return "f"; });
+print(r.m(), r.f());
+let g = r.f;
+print(g());
+print(r.m);

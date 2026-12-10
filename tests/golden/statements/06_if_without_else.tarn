@@ -1,0 +1,8 @@
+# if without else falls through; nested ifs bind else to the nearest if
+let x = 5;
+if x > 3 { print("big"); }
+if x > 10 { print("huge"); }
+if x > 3 {
+  if x > 10 { print("a"); } else { print("b"); }
+}
+if x > 10 { if true { print("c"); } } else { print("d"); }

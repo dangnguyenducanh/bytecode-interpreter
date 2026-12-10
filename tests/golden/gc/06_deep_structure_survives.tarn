@@ -1,0 +1,12 @@
+# a long linked list survives collections that happen while it is being built
+rec Cell(v, next)
+let head = nil;
+for i in 0..400 { head = Cell(i, head); }
+let sum = 0;
+let n = head;
+while n != nil { sum = sum + n.v; n = n.next; }
+print(sum);
+let depth = 0;
+n = head;
+while n != nil { depth = depth + 1; n = n.next; }
+print(depth);

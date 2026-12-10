@@ -1,0 +1,5 @@
+# sqrt of non-negative numbers
+print(sqrt(0), sqrt(1), sqrt(4), sqrt(2), sqrt(1e10), sqrt(0.25));
+print(sqrt(144) == 12, sqrt(2) * sqrt(2) == 2);
+fn isqrt(n) { return floor(sqrt(n)); }
+print(isqrt(99), isqrt(100), isqrt(101));

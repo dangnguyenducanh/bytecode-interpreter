@@ -1,0 +1,14 @@
+# assignment to a variable, list element and field
+let v = 1;
+let xs = [1, 2, 3];
+rec P(a, b) {}
+let p = P(1, 2);
+v = v + 1;
+xs[1] = xs[0] + xs[2];
+p.b = p.a + 40;
+print(v, xs, p);
+xs[xs[0]] = "idx";
+print(xs);
+let ys = xs;
+ys[0] = "same list";
+print(xs[0]);

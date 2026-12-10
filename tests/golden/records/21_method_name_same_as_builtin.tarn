@@ -1,0 +1,9 @@
+# a method may share its name with a builtin; the builtin is unaffected
+rec W(items) {
+  fn len(self) { return len(self.items); }
+  fn print(self) { print(self.items); }
+  fn str(self) { return str(self.items); }
+}
+let w = W([1, 2, 3]);
+print(w.len(), w.str());
+w.print();

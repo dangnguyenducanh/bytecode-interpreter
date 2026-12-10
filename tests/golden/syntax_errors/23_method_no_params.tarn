@@ -1,0 +1,2 @@
+# syntax error: method no params
+rec P(x) { fn get() { return 1; } }

@@ -1,0 +1,11 @@
+# print separates arguments by one space and ends with a newline
+print();
+print(1);
+print(1, 2, 3);
+print("a", "b");
+print("a b", "c");
+print("tab\tx");
+print(nil, true, false);
+print([1, [2, ["x"]]], "plain");
+print("");
+print("", "");

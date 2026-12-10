@@ -1,0 +1,5 @@
+# numbers directly followed by ',' ']' ')' and '*' lex cleanly
+let xs = [1.5,2.25,3];
+print(xs[0],xs[1],xs[2]);
+print(len(xs)*2.5);
+for i in 0..len(xs) { print(xs[i]*2); }

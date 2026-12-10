@@ -1,0 +1,9 @@
+# a local function cannot see a local declared after it, but a global can
+fn use_global_later() { return later(); }
+fn later() { return "global later"; }
+print(use_global_later());
+{
+  fn a() { return "a"; }
+  fn b() { return a() + "b"; }
+  print(b());
+}

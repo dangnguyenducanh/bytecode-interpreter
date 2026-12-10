@@ -1,0 +1,16 @@
+# two closures over the same variable see each other's updates
+fn make() {
+  let v = 0;
+  let inc = fn() { v = v + 1; return v; };
+  let get = fn() { return v; };
+  let set = fn(x) { v = x; };
+  return [inc, get, set];
+}
+let c = make();
+let inc = c[0]; let get = c[1]; let set = c[2];
+inc(); inc();
+print(get());
+set(40);
+print(inc(), get());
+let d = make();
+print(d[1](), get());

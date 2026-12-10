@@ -1,0 +1,12 @@
+# return with and without a value; falling off the end gives nil
+fn a() { return 1; }
+fn b() { return; }
+fn c() { }
+fn d() { if false { return 1; } }
+fn e(x) { if x { return "yes"; } return "no"; }
+print(a(), b(), c(), d(), e(true), e(nil));
+fn early(n) {
+  for i in 0..10 { if i == n { return i * 100; } }
+  return "none";
+}
+print(early(3), early(20));

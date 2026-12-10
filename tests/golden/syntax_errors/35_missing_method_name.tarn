@@ -1,0 +1,3 @@
+# syntax error: missing method name
+let p = 1;
+print(p.);

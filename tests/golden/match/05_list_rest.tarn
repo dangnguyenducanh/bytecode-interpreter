@@ -1,0 +1,12 @@
+# [p1, ..., ..rest] matches n or more elements; rest is a new list
+fn f(v) {
+  match v {
+    [] => { return "empty"; }
+    [h, ..t] => { return [h, t]; }
+  }
+}
+print(f([]), f([1]), f([1, 2, 3]));
+fn g(v) { match v { [a, b, ..r] => { return r; } _ => { return "short"; } } }
+print(g([1, 2]), g([1, 2, 3, 4]), g([1]));
+fn drop(v) { match v { [_, .._] => { return "has head"; } _ => { return "empty"; } } }
+print(drop([1]), drop([]));

@@ -1,0 +1,10 @@
+# an identifier in a pattern always binds; it never compares with a variable
+let target = 5;
+match 7 {
+  target => { print("bound target to", target); }
+}
+print(target);
+match 7 {
+  t if t == target => { print("equal"); }
+  t => { print("guard compared; t =", t); }
+}

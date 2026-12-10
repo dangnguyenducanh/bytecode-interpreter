@@ -1,0 +1,10 @@
+# closures created and dropped, some kept alive with their upvalues
+let kept = [];
+for i in 0..150 {
+  let local = [i];
+  let f = fn() { push(local, i); return len(local); };
+  if i % 30 == 0 { push(kept, f); }
+}
+let out = [];
+for f in kept { push(out, f()); push(out, f()); }
+print(out);

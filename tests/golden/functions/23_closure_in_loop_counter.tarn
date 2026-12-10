@@ -1,0 +1,8 @@
+# a closure created in a while loop shares the variable declared outside
+let n = 0;
+let fs = [];
+while n < 3 { push(fs, fn() { return n; }); n = n + 1; }
+print(fs[0](), fs[1](), fs[2]());
+let ys = [];
+for i in 0..3 { let local = i; push(ys, fn() { local = local + 10; return local; }); }
+print(ys[0](), ys[0](), ys[1]());

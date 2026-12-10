@@ -1,0 +1,3 @@
+# runtime error: record pattern not record
+let NotARecord = 5;
+match 1 { NotARecord(a) => { print(a); } }

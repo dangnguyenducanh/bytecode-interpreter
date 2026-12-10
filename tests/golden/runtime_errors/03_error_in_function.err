@@ -1,0 +1,5 @@
+runtime error: operands must be two numbers or two strings
+  [line 2] in inner()
+  [line 3] in middle()
+  [line 5] in outer()
+  [line 7] in <script>

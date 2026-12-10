@@ -1,0 +1,18 @@
+# break leaves the innermost loop only
+for i in 0..10 {
+  if i == 3 { break; }
+  print(i);
+}
+let i = 0;
+while true {
+  i = i + 1;
+  if i > 2 { break; }
+}
+print(i);
+for a in 0..3 {
+  for b in 0..3 {
+    if b == 1 { break; }
+    print(a, b);
+  }
+}
+for x in [1, 2, 3, 4] { if x == 3 { break; } print(x); }

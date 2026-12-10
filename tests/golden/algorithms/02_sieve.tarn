@@ -1,0 +1,13 @@
+# known answer: 168 primes below 1000, the last is 997
+let n = 1000;
+let composite = [];
+for i in 0..n { push(composite, false); }
+let count = 0; let last = 0;
+for i in 2..n {
+  if not composite[i] {
+    count = count + 1; last = i;
+    let j = i * i;
+    while j < n { composite[j] = true; j = j + i; }
+  }
+}
+print(count, last);

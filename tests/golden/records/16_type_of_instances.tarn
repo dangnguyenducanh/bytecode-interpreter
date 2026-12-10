@@ -1,0 +1,6 @@
+# type_of gives the record name for instances and "rec" for the record itself
+rec Alpha(a)
+rec Beta(b)
+print(type_of(Alpha(1)), type_of(Beta(2)), type_of(Alpha), type_of(Alpha(1)) == "Alpha");
+let items = [Alpha(1), Beta(2), 3, "s", nil, [], print];
+for it in items { print(type_of(it)); }

@@ -1,0 +1,11 @@
+# empty blocks and bodies are fine
+{}
+{ {} }
+if true {}
+if false {} else {}
+while false {}
+for i in 0..0 {}
+for x in [] {}
+fn f() {}
+rec R() {}
+print(f(), R());

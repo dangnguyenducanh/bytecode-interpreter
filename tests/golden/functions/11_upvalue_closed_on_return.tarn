@@ -1,0 +1,13 @@
+# the variable outlives the call that created it
+fn make_pair() {
+  let x = 10;
+  fn get() { return x; }
+  fn put(v) { x = v; }
+  return [get, put];
+}
+let p = make_pair();
+print(p[0]());
+p[1](99);
+print(p[0]());
+let q = make_pair();
+print(q[0](), p[0]());

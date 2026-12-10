@@ -1,0 +1,14 @@
+# cycles are garbage too: build rings and drop them
+fn ring(n) {
+  let first = [0, nil];
+  let cur = first;
+  for i in 1..n { let nxt = [i, nil]; cur[1] = nxt; cur = nxt; }
+  cur[1] = first;
+  return first;
+}
+let count = 0;
+for k in 0..60 { let r = ring(10); count = count + r[1][1][0]; }
+print(count);
+let keep = ring(4);
+for k in 0..40 { ring(8); }
+print(keep[0], keep[1][0], keep[1][1][0], keep[1][1][1][0], keep[1][1][1][1][0]);

@@ -1,0 +1,7 @@
+# identifiers that start like keywords, underscores and digits inside names
+let letter = 1; let iffy = 2; let nilly = 3; let truex = 4; let fnord = 5;
+let _x = 6; let x_1 = 7; let a1b2 = 8; let __ = 9; let ORs = 10; let For = 11;
+print(letter, iffy, nilly, truex, fnord);
+print(_x, x_1, a1b2, __, ORs, For);
+let and_ = 1; let not_ = 2; let in_ = 3; let return_ = 4;
+print(and_ + not_ + in_ + return_);

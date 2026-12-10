@@ -1,0 +1,5 @@
+# syntax error: duplicate method
+rec P(x) {
+  fn m(self) { return 1; }
+  fn m(self) { return 2; }
+}

@@ -1,0 +1,44 @@
+# insertion sort, merge sort and quicksort give the same result on the same input
+fn insertion(xs) {
+  let a = [];
+  for x in xs { push(a, x); }
+  for i in 1..len(a) {
+    let v = a[i]; let j = i - 1;
+    while j >= 0 and a[j] > v { a[j + 1] = a[j]; j = j - 1; }
+    a[j + 1] = v;
+  }
+  return a;
+}
+fn merge(l, r) {
+  let out = []; let i = 0; let j = 0;
+  while i < len(l) and j < len(r) {
+    if l[i] <= r[j] { push(out, l[i]); i = i + 1; } else { push(out, r[j]); j = j + 1; }
+  }
+  while i < len(l) { push(out, l[i]); i = i + 1; }
+  while j < len(r) { push(out, r[j]); j = j + 1; }
+  return out;
+}
+fn msort(xs) {
+  if len(xs) < 2 { return xs; }
+  let mid = floor(len(xs) / 2);
+  let l = []; let r = [];
+  for i in 0..len(xs) { if i < mid { push(l, xs[i]); } else { push(r, xs[i]); } }
+  return merge(msort(l), msort(r));
+}
+fn qsort(xs) {
+  match xs {
+    [] => { return []; }
+    [p, ..rest] => {
+      let lo = []; let hi = [];
+      for x in rest { if x < p { push(lo, x); } else { push(hi, x); } }
+      let out = qsort(lo);
+      push(out, p);
+      for x in qsort(hi) { push(out, x); }
+      return out;
+    }
+  }
+}
+let data = [38, 27, 43, 3, 9, 82, 10, 3, 55, 1, 0, 27];
+let a = insertion(data); let b = msort(data); let c = qsort(data);
+print(a);
+print(a == b, join([str(a[0]), str(b[1]), str(c[2])], "/"), str(a) == str(b) and str(b) == str(c));

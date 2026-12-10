@@ -1,0 +1,3 @@
+# runtime error: index non container
+let n = 12;
+print(n[0]);

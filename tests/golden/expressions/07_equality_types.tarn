@@ -1,0 +1,7 @@
+# == compares by value for nil/bool/num/str, by identity otherwise; types never mix
+print(1 == 1, 1 == 1.0, 1 == "1", 0 == false, nil == false, nil == nil);
+print("a" == "a", "a" == "b", "" == "", "ab" == "a" + "b", "A" == "a");
+print(true == true, true == false, true != false, 1 != 2, "x" != "x");
+let xs = [1]; let ys = [1]; let zs = xs;
+print(xs == ys, xs == zs, [] == [], xs != ys);
+print(print == print, print == str, nil != 0, 0 != nil);

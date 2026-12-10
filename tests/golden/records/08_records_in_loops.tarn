@@ -1,0 +1,9 @@
+# a rec declared in a loop body creates a new type every iteration
+let types = [];
+for i in 0..3 {
+  rec T(v) { fn get(self) { return self.v + i; } }
+  push(types, T);
+}
+print(types[0](10).get(), types[1](10).get(), types[2](10).get());
+print(types[0] == types[1], types[0] == types[0]);
+print(types[0](1), types[2](1));

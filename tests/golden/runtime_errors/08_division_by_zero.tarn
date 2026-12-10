@@ -1,0 +1,3 @@
+# division and modulo by zero are errors (0/0 too)
+print(6 / 3);
+print(1 / (2 - 2));

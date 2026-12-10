@@ -1,0 +1,8 @@
+# reverse, contains, index_of, sum written with the builtins
+fn reverse(xs) { let out = []; let i = len(xs) - 1; while i >= 0 { push(out, xs[i]); i = i - 1; } return out; }
+fn contains(xs, v) { for x in xs { if x == v { return true; } } return false; }
+fn index_of(xs, v) { for i in 0..len(xs) { if xs[i] == v { return i; } } return -1; }
+fn sum(xs) { let t = 0; for x in xs { t = t + x; } return t; }
+let xs = [4, 8, 15, 16, 23, 42];
+print(reverse(xs), contains(xs, 15), contains(xs, 5), index_of(xs, 23), index_of(xs, 1), sum(xs));
+print(reverse([]), sum([]), reverse(reverse(xs)) == xs, reverse(reverse(xs)));

@@ -1,0 +1,3 @@
+# + needs two numbers or two strings
+print("ok");
+print(1 + "1");

@@ -1,0 +1,2 @@
+# syntax error: pattern duplicate binding
+match [1, 2] { [a, a] => { print(a); } }

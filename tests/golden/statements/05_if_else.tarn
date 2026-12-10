@@ -1,0 +1,13 @@
+# if / else if / else chains; condition truthiness
+fn grade(n) {
+  if n >= 90 { return "A"; }
+  else if n >= 80 { return "B"; }
+  else if n >= 70 { return "C"; }
+  else { return "F"; }
+}
+print(grade(95), grade(85), grade(75), grade(10), grade(90), grade(80));
+if nil { print("no"); } else { print("nil is falsy"); }
+if 0 { print("0 is truthy"); }
+if "" { print("empty string is truthy"); }
+if [] { print("empty list is truthy"); }
+if false { print("no"); }

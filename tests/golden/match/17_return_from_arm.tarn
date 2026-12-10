@@ -1,0 +1,12 @@
+# return from nested arms and loops; a subject no arm matches is a runtime error
+fn f(v) {
+  match v {
+    [a, ..r] => {
+      for x in r { match x { 0 => { return "zero in tail"; } _ => { } } }
+      return "no zero, head " + str(a);
+    }
+  }
+  return "fell out";
+}
+print(f([1, 2, 0, 3]), f([1, 2]));
+print(f(5));

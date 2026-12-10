@@ -1,0 +1,14 @@
+# several statements per line, statements split across lines
+let a = 1; let b = 2; print(a + b); print(a - b);
+print(
+  a,
+  b
+);
+let long = 1 +
+  2 +
+  3;
+print(long);
+if a < b
+{
+  print("brace on next line");
+}

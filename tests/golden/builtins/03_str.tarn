@@ -1,0 +1,6 @@
+# str gives the display form as a string
+print(str(1), str(1.5), str(-0), str(1e20), str(true), str(nil), str("s"));
+print(str([1, "a", nil]), str([]), str(print));
+print(str(1) + str(2), len(str(12345)), str(0.1 + 0.2));
+fn f() {}
+print(str(f), str(fn() {}));

@@ -1,0 +1,3 @@
+# syntax error: return at top level
+print("never runs: compile errors come first");
+return 1;

@@ -1,0 +1,7 @@
+# a record that points to itself: equality and long field chains still work
+rec Node(next)
+let n = Node(nil);
+n.next = n;
+print(n.next == n, n.next.next.next == n);
+let s = str(n);
+print(len(s) > 20, sub(s, 0, 5));

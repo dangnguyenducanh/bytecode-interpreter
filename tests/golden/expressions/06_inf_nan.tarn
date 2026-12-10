@@ -1,0 +1,7 @@
+# IEEE specials from overflow and inf - inf
+let big = 1e308 * 10;
+let nan = big - big;
+print(big, -big, nan, big + 1, big == big, nan == nan, nan != nan);
+print(nan < 1, nan > 1, nan <= nan, big > 1e308, -big < -1e308);
+print(floor(big), floor(-big), floor(nan), big * 0 != big * 0);
+print(big - big == big - big, [nan] == [nan]);

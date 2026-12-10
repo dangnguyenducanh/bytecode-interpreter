@@ -1,0 +1,2 @@
+runtime error: record 'P' has no method or field 'nope'
+  [line 5] in <script>

@@ -1,0 +1,13 @@
+# a guard sees the bindings; a failed guard falls through to the next arm
+fn classify(n) {
+  match n {
+    x if x < 0 => { return "negative"; }
+    0 => { return "zero"; }
+    x if x % 2 == 0 => { return "even"; }
+    x if x > 100 => { return "big odd"; }
+    _ => { return "odd"; }
+  }
+}
+print(classify(-5), classify(0), classify(4), classify(101), classify(7));
+fn pair(v) { match v { [a, b] if a == b => { return "same"; } [a, b] if a < b => { return "ascending"; } [_, _] => { return "descending"; } } }
+print(pair([1, 1]), pair([1, 2]), pair([2, 1]));

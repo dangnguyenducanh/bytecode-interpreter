@@ -1,0 +1,2 @@
+# syntax error: duplicate parameter
+fn f(a, b, a) { return a; }

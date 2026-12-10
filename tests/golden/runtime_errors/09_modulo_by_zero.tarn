@@ -1,0 +1,4 @@
+# runtime error: modulo by zero
+fn m(a, b) { return a % b; }
+print(m(5, 3));
+print(m(5, 0));

@@ -1,0 +1,11 @@
+# assignment is an expression whose value is the assigned value
+let x = 1;
+let y = (x = 5) + 1;
+print(x, y);
+let xs = [0, 0];
+print(xs[0] = 3, xs[1] = xs[0] + 1, xs);
+rec C(n) {}
+let c = C(0);
+print(c.n = 9, c.n, c);
+fn id(v) { return v; }
+print(id(x = 8), x);

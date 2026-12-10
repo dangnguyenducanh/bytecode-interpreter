@@ -1,0 +1,3 @@
+# ordering is for numbers only
+print(1 < 2);
+print("a" < "b");

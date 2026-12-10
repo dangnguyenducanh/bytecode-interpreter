@@ -1,0 +1,10 @@
+# a closure assigning a global and a captured local
+let g = 0;
+fn bump() { g = g + 1; return g; }
+print(bump(), bump(), g);
+fn wrap() {
+  let local = 100;
+  return fn() { g = g + local; local = local + 1; return g; };
+}
+let w = wrap();
+print(w(), w(), g);

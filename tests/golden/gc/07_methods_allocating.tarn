@@ -1,0 +1,12 @@
+# methods that allocate while holding fresh objects in locals only
+rec Builder(parts) {
+  fn add(self, s) { push(self.parts, s + "!"); return self; }
+  fn done(self) { return join(self.parts, "|"); }
+}
+let results = [];
+for i in 0..60 {
+  let b = Builder([]);
+  b.add(str(i)).add("a" + str(i)).add([i][0] + 0 == i and "same" or "diff");
+  if i % 20 == 0 { push(results, b.done()); }
+}
+print(results);

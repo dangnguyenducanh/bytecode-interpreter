@@ -1,0 +1,15 @@
+# tabs, blank lines and odd spacing between tokens
+let	x	=	1	;
+
+
+print	(	x
+	+
+	2	)	;
+print(
+  "multi",
+  "line",
+  [
+    1,
+    2
+  ]
+);

@@ -1,0 +1,4 @@
+inf -inf nan inf true false true
+false false false true true
+inf -inf nan true
+false false

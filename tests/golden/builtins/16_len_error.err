@@ -1,0 +1,2 @@
+runtime error: len() expects a string or list
+  [line 2] in <script>

@@ -1,0 +1,11 @@
+# leaving a block closes the variable; closures keep working
+let get; let put;
+{
+  let secret = "block";
+  get = fn() { return secret; };
+  put = fn(s) { secret = s; };
+  print(get());
+}
+print(get());
+put("changed");
+print(get());

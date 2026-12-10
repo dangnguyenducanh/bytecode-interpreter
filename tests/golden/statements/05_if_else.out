@@ -1,0 +1,5 @@
+A B C F A B
+nil is falsy
+0 is truthy
+empty string is truthy
+empty list is truthy

@@ -1,0 +1,11 @@
+# [p1, ..., pn] matches lists of exactly n elements
+fn f(v) {
+  match v {
+    [] => { return "empty"; }
+    [x] => { return "one " + str(x); }
+    [x, y] => { return "two " + str(x) + "," + str(y); }
+    [1, 2, 3] => { return "three literals"; }
+    _ => { return "longer or not a list"; }
+  }
+}
+print(f([]), f([7]), f([1, 2]), f([1, 2, 3]), f("ab"), f(nil));

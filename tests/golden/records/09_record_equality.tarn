@@ -1,0 +1,6 @@
+# instances compare by identity; record types too
+rec P(x, y)
+let a = P(1, 2); let b = P(1, 2); let c = a;
+print(a == b, a == c, a != b, P == P);
+let xs = [a];
+print(xs[0] == a, xs[0] == b);

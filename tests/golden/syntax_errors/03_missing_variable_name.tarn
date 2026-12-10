@@ -1,0 +1,2 @@
+# syntax error: missing variable name
+let 5 = 1;

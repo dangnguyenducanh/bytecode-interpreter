@@ -1,0 +1,2 @@
+# a number directly followed by an identifier character
+print(12abc);

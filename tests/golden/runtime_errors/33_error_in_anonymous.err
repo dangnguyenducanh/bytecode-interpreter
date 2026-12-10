@@ -1,0 +1,4 @@
+runtime error: only record instances have fields
+  [line 2] in <anonymous>()
+  [line 3] in caller()
+  [line 4] in <script>

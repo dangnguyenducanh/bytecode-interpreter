@@ -1,0 +1,7 @@
+# allocate many short-lived lists; only the checksum survives
+let total = 0;
+for i in 0..300 {
+  let xs = [i, i + 1, [i * 2, [i * 3]]];
+  total = total + xs[2][1][0] + len(xs);
+}
+print(total);

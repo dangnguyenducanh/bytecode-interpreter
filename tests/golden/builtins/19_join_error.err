@@ -1,0 +1,2 @@
+runtime error: join() expects a list of strings and a string
+  [line 2] in <script>

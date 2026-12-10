@@ -1,0 +1,13 @@
+# while loops, including one that never runs and one with a compound condition
+let i = 0;
+while i < 3 { print(i); i = i + 1; }
+while false { print("never"); }
+let a = 0; let b = 10;
+while a < 5 and b > 7 { a = a + 1; b = b - 1; }
+print(a, b);
+let n = 27; let steps = 0;
+while n != 1 {
+  if n % 2 == 0 { n = n / 2; } else { n = 3 * n + 1; }
+  steps = steps + 1;
+}
+print(steps);

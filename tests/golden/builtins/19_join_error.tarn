@@ -1,0 +1,2 @@
+# builtin error: join error
+print(join(["a", 1], ","));

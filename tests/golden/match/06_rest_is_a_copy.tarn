@@ -1,0 +1,4 @@
+# the rest list is a fresh list, not a view of the subject
+let xs = [1, 2, 3];
+match xs { [h, ..t] => { push(t, 99); print(t, xs); } }
+match xs { [..all] => { push(all, 7); print(all, xs, all == xs); } }

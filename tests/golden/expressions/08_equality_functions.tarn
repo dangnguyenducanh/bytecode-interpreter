@@ -1,0 +1,10 @@
+# functions, records and instances compare by identity
+fn f() {}
+fn g() {}
+let h = f;
+rec P(x) {}
+print(f == f, f == g, f == h, fn() {} == fn() {});
+let a = P(1); let b = P(1); let c = a;
+print(a == b, a == c, P == P, a != b);
+rec Q(x) {}
+print(P == Q, P(1) == Q(1));

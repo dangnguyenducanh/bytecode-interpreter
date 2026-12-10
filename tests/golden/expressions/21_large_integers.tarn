@@ -1,0 +1,8 @@
+# integral doubles below 1e15 print as integers; above they use exponent form
+let big = 1;
+for i in 0..14 { big = big * 10; }
+print(big, big * 9, big * 10, big * 10 + 1, big - 1);
+print(2 * 2 * 2 * 2 * 2 * 2 * 2 * 2 * 2 * 2, 1024 * 1024 * 1024 * 1024);
+let p = 1;
+for i in 0..60 { p = p * 2; }
+print(p, p + 1 == p, 9007199254740992 + 1);

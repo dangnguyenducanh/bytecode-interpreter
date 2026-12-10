@@ -1,0 +1,5 @@
+# runtime error: unknown method
+rec P(x) { fn m(self) { return 1; } }
+let p = P(1);
+print(p.m());
+print(p.nope());

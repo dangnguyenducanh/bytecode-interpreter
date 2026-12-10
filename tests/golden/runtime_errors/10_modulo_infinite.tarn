@@ -1,0 +1,3 @@
+# % needs finite operands
+let inf = 1e308 * 10;
+print(5 % inf);

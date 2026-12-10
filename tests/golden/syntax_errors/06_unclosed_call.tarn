@@ -1,0 +1,2 @@
+# syntax error: unclosed call
+print(1, 2;

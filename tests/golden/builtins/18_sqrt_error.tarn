@@ -1,0 +1,2 @@
+# builtin error: sqrt error
+print(sqrt(0 - 1));

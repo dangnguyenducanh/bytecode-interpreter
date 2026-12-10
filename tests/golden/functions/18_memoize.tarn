@@ -1,0 +1,21 @@
+# a closure carrying a table (list of pairs) as a cache
+fn memo_fib() {
+  let keys = []; let vals = [];
+  let calls = 0;
+  fn lookup(n) {
+    for i in 0..len(keys) { if keys[i] == n { return i; } }
+    return -1;
+  }
+  fn fib(n) {
+    calls = calls + 1;
+    if n < 2 { return n; }
+    let i = lookup(n);
+    if i >= 0 { return vals[i]; }
+    let r = fib(n - 1) + fib(n - 2);
+    push(keys, n); push(vals, r);
+    return r;
+  }
+  return [fib, fn() { return calls; }];
+}
+let m = memo_fib();
+print(m[0](30), m[1]());

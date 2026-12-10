@@ -1,0 +1,4 @@
+# runtime error: error in method
+rec Acc(total) { fn add(self, n) { self.total = self.total + n; return self; } }
+let a = Acc(0);
+a.add(1).add("two");

@@ -1,0 +1,2 @@
+# syntax error: trailing comma
+print(1, 2,);

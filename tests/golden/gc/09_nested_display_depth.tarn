@@ -1,0 +1,12 @@
+# containers nested deeper than 16 levels print '...'
+let deep = [];
+let cur = deep;
+for i in 0..20 { let nxt = []; push(cur, nxt); cur = nxt; }
+print(deep);
+let ring = [];
+push(ring, ring);
+print(ring);
+rec N(next)
+let n = N(nil);
+n.next = n;
+print(n);

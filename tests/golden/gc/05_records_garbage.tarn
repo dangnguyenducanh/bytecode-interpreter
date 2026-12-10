@@ -1,0 +1,11 @@
+# records built and dropped, a few kept in a linked structure
+rec Node(val, next)
+let head = nil;
+for i in 0..200 {
+  let tmp = Node(i, Node(i + 1, nil));
+  if i % 40 == 0 { head = Node(i, head); }
+}
+let vals = [];
+let n = head;
+while n != nil { push(vals, n.val); n = n.next; }
+print(vals);

@@ -1,0 +1,8 @@
+# top-level code runs in order; a function can use a global defined after it
+fn show() { print(late); }
+let late = "defined later";
+show();
+print("before");
+let early = 1;
+fn use_early() { return early + 1; }
+print(use_early());

@@ -1,0 +1,16 @@
+# a small state machine driven by match
+fn make_machine() {
+  let state = "idle";
+  return fn(event) {
+    match [state, event] {
+      ["idle", "start"] => { state = "running"; }
+      ["running", "pause"] => { state = "paused"; }
+      ["paused", "start"] => { state = "running"; }
+      [_, "stop"] => { state = "idle"; }
+      _ => { }
+    }
+    return state;
+  };
+}
+let m = make_machine();
+for e in ["start", "pause", "pause", "start", "stop", "stop", "start"] { print(e, m(e)); }

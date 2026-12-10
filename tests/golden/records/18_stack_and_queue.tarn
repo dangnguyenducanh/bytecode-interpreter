@@ -1,0 +1,17 @@
+# small data structures built from records and lists
+rec Stack(items) {
+  fn push(self, v) { push(self.items, v); }
+  fn pop(self) { return pop(self.items); }
+  fn size(self) { return len(self.items); }
+}
+let s = Stack([]);
+s.push(1); s.push(2); s.push(3);
+print(s.pop(), s.pop(), s.size());
+rec Queue(items, head) {
+  fn put(self, v) { push(self.items, v); }
+  fn take(self) { let v = self.items[self.head]; self.head = self.head + 1; return v; }
+  fn size(self) { return len(self.items) - self.head; }
+}
+let q = Queue([], 0);
+q.put("a"); q.put("b"); q.put("c");
+print(q.take(), q.size(), q.take(), q.take(), q.size());

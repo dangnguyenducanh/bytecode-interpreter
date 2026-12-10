@@ -1,0 +1,2 @@
+# builtin error: floor error
+print(floor("1.5"));

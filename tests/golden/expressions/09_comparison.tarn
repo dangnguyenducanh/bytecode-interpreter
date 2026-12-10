@@ -1,0 +1,4 @@
+# ordering works on numbers only (strings: see runtime_errors)
+print(1 < 2, 2 < 1, 2 <= 2, 3 >= 3, 3 > 3, -1 < 0, -0 == 0);
+print(0.1 + 0.2 > 0.3, 0.1 + 0.2 == 0.3, 1e-9 > 0, 1e308 > 1e307);
+print(1 < 2 and 2 < 3, 1 < 2 and 3 < 2, 3 < 2 or 1 < 2);

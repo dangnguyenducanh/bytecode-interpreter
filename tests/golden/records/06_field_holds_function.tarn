@@ -1,0 +1,8 @@
+# a field that holds a function is called like a method but without self
+rec Op(name, f)
+let double = Op("double", fn(x) { return x * 2; });
+print(double.f(21), double.name);
+let ops = [Op("neg", fn(x) { return -x; }), Op("inc", fn(x) { return x + 1; })];
+for o in ops { print(o.name, o.f(10)); }
+rec Holder(cb) { fn fire(self, v) { return self.cb(v); } }
+print(Holder(fn(v) { return "got " + str(v); }).fire(5));

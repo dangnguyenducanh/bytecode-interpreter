@@ -1,0 +1,2 @@
+# an exponent needs digits: 1e is not a number followed by e
+print(1e);

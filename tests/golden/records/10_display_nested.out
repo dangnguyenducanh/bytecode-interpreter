@@ -1,0 +1,4 @@
+Pair(1, 2) Pair("a", "b") Pair(Pair(1, 2), [Pair(3, nil)])
+Pair("x", 1) <rec Pair>
+Pair(true, false) 17
+Named("q\"uote") Named("tab\there") Named("nl\nhere")

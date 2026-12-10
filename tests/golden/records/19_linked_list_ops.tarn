@@ -1,0 +1,7 @@
+# a linked list with insert, reverse and to-list
+rec Cons(head, tail)
+fn to_list(c) { let out = []; while c != nil { push(out, c.head); c = c.tail; } return out; }
+fn reverse(c) { let acc = nil; while c != nil { acc = Cons(c.head, acc); c = c.tail; } return acc; }
+fn range_list(n) { let c = nil; for i in 0..n { c = Cons(n - 1 - i, c); } return c; }
+let l = range_list(5);
+print(to_list(l), to_list(reverse(l)), to_list(nil));

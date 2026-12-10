@@ -1,0 +1,11 @@
+# a local is not visible in its own initializer: it refers to the outer name
+let x = 10;
+{
+  let x = x + 1;
+  print(x);
+  {
+    let x = x * 2;
+    print(x);
+  }
+}
+print(x);

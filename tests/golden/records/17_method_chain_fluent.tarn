@@ -1,0 +1,9 @@
+# fluent interface: methods returning self
+rec Sb(parts) {
+  fn add(self, s) { push(self.parts, s); return self; }
+  fn build(self) { return join(self.parts, ","); }
+}
+print(Sb([]).add("a").add("b").add("c").build());
+let sb = Sb([]);
+sb.add("x").add("y");
+print(sb.build(), len(sb.parts));

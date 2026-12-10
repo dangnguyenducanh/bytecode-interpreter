@@ -1,0 +1,6 @@
+# floor rounds toward minus infinity; non-finite values pass through
+print(floor(2.7), floor(-2.7), floor(5), floor(-0.5), floor(0.5), floor(1e20));
+let inf = 1e308 * 10;
+print(floor(inf), floor(-inf), floor(inf - inf));
+fn round(x) { return floor(x + 0.5); }
+print(round(2.4), round(2.5), round(-2.5), round(7.49999));

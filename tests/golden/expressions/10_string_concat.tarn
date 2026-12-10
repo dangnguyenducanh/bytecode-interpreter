@@ -1,0 +1,8 @@
+# + on two strings concatenates; strings are byte sequences
+let a = "foo"; let b = "bar";
+print(a + b, a + " " + b, a + "", "" + "", len(a + b));
+let s = "";
+for i in 0..5 { s = s + "ab"; }
+print(s, len(s));
+print("tab\there" + "\n" + "next");
+print("é" == "é", len("é"));

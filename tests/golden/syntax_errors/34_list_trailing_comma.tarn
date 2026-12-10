@@ -1,0 +1,2 @@
+# syntax error: list trailing comma
+let xs = [1, 2,];

@@ -1,0 +1,11 @@
+# methods mutate the instance through self; instances are shared by reference
+rec Counter(n) {
+  fn inc(self) { self.n = self.n + 1; return self; }
+  fn get(self) { return self.n; }
+}
+let c = Counter(0);
+c.inc(); c.inc(); c.inc().inc();
+print(c.get(), c);
+let alias = c;
+alias.inc();
+print(c.get());

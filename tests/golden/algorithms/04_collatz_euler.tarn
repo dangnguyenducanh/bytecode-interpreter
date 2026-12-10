@@ -1,0 +1,9 @@
+# known answers: longest Collatz chain start below 100 is 97 (118 steps);
+# Euler 1: multiples of 3 or 5 below 1000 sum to 233168
+fn steps(n) { let s = 0; while n != 1 { if n % 2 == 0 { n = n / 2; } else { n = 3 * n + 1; } s = s + 1; } return s; }
+let best = 1; let best_steps = 0;
+for i in 1..100 { let s = steps(i); if s > best_steps { best = i; best_steps = s; } }
+print(best, best_steps);
+let sum = 0;
+for i in 1..1000 { if i % 3 == 0 or i % 5 == 0 { sum = sum + i; } }
+print(sum);

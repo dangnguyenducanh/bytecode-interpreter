@@ -1,0 +1,4 @@
+# errors raised by builtins carry the builtin's text
+fn try_pop() { let e = []; return pop(e); }
+print("start");
+try_pop();

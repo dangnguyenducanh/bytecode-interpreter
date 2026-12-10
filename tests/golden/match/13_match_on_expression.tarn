@@ -1,0 +1,10 @@
+# the scrutinee is evaluated once
+let n = 0;
+fn next() { n = n + 1; return n; }
+match next() {
+  0 => { print("zero"); }
+  1 => { print("one"); }
+  2 => { print("two"); }
+}
+print(n);
+match [next(), next()] { [a, b] => { print(a, b, n); } }

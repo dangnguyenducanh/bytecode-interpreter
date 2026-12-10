@@ -1,0 +1,2 @@
+# builtin error: sub error
+print(sub("abc", 1, 9));

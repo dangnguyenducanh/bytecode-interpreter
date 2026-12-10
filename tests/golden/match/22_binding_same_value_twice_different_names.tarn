@@ -1,0 +1,3 @@
+# the same value can be bound by overlapping patterns in different arms
+match [3, 3] { [a, b] if a == b => { print("pair", a, b); } _ => { print("diff"); } }
+match [3, 4] { [a, b] if a == b => { print("pair", a, b); } _ => { print("diff"); } }

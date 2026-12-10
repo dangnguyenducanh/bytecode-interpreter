@@ -1,0 +1,5 @@
+# syntax error: param redeclared in body
+fn f(a) {
+  let a = 2;
+  return a;
+}

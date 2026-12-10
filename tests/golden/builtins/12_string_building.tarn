@@ -1,0 +1,7 @@
+# building strings by concatenation and join agree
+let a = "";
+let parts = [];
+for i in 0..10 { a = a + str(i); push(parts, str(i)); }
+print(a, join(parts, "") == a, len(a));
+let line = "";
+for i in 0..5 { line = line + "*"; print(line); }

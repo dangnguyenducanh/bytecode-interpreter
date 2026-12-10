@@ -1,0 +1,2 @@
+runtime error: record pattern 'P' has 1 sub-patterns but the record has 2 fields
+  [line 3] in <script>

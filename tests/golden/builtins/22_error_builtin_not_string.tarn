@@ -1,0 +1,2 @@
+# builtin error: error builtin not string
+error(42);

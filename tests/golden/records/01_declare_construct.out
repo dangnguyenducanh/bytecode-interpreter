@@ -1,0 +1,3 @@
+Point(3, 4) 3 4 <rec Point> Point rec
+Empty() Empty
+One("s") One(nil) One([1, One(2)])
