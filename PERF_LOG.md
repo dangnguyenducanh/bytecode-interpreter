@@ -74,3 +74,29 @@ fmod(inf, x), sqrt(-1) and their negations).
 ASan+UBSan with `--gc-stress` (`build/asan_nanbox`).
 
 **Result and verdict.** Filled in from the ablation series, see "Ablation" below.
+
+### 3. Inline caching for `GETF`, `SETF` and `INVOKE` (`TARN_INLINE_CACHE=1`)
+
+**Hypothesis (written before measuring).** Every field read or method call does a hash lookup (`table_get`: hash, probe, pointer compare, plus the loads of the
+table header) and a second lookup for `INVOKE` when the name is a field. Records have fixed shapes, so a per-site cache `{shape_id, field number or method}` turns that
+into one compare of the instance's record shape against the site's. Monomorphic caches only (Deutsch and Schiffman 1984; Holzle, Chambers, Ungar 1991): a site that sees
+two shapes misses and re-fills, which costs one lookup more than the baseline. I expect 10-20 % on `methods` (which executes 3 `INVOKE` and 8 `GETF` per iteration),
+3-8 % on `bintrees` (2 `GETF` per node visited, but `malloc`, `free` and the collector dominate), and nothing on `fib`, `loops`, `sieve`, `closures`, `strbuild`
+(no property access) except noise and a slightly larger `ObjFunction`.
+
+**Evidence.** `methods` profile: `GETF` is 15.2 % of the executed opcodes and `INVOKE` 4.5 %; `table_get` alone is 9.4 % of all instructions and `find_entry`
+is inlined into it. `bintrees`: `GETF` 7.9 % of the opcodes.
+
+**Change.** The key is the monotonic `shape_id` of the record (D18), not its address: a freed record's address can be reused by a new one, a shape id never is
+(32-bit counter, one per `rec` declaration executed; 4 billion declarations would be needed to wrap it). `ObjFunction.ics` is an array of `ic_count`
+entries allocated by the compiler when the function ends (zero = empty, shape ids start at 1); the operand of `GETF`/`SETF`/`INVOKE` that the compiler
+already emitted in Step 2 indexes it. A hit never touches the constant table or the hash tables; a miss does the old lookup and fills the entry; errors are
+never cached. The cache holds an unmarked `ObjClosure*`: it is only used when the instance's record has that shape id, and that record owns the closure
+(methods are only added while the declaration executes, before any instance exists), so the closure is alive whenever it is used.
+
+**Tests.** Five new golden programs (`records/22`-`26`): a site that sees two records with the same field names in different orders, writes and calls through a site that alternates
+between a field holding a function and a method of the same name, records declared in a loop (new shape, same layout, closures capturing different variables, GC pressure),
+and errors reported after a cached hit. A deliberate bug (the hit test ignoring the shape id) makes three of them fail. Golden 284/284 on `base`, `ic`, `all` and on the ASan+UBSan
+`--gc-stress` build of `all`; unit tests pass in all four modes.
+
+**Result and verdict.** Filled in from the ablation series, see "Ablation" below.

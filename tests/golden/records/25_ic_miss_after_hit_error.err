@@ -1,0 +1,3 @@
+runtime error: record 'B' has no method or field 'm'
+  [line 4] in call()
+  [line 6] in <script>

@@ -232,30 +232,56 @@ static bool call_value(Value callee, int argc) {
   return false;
 }
 
+/* Call method `c` with the receiver already in slot 0 (D26: the arity check counts `self`, the message does not). */
+static bool call_method(ObjClosure* c, int argc) {
+  if (argc + 1 != c->function->arity) {
+    vm_runtime_error("expected %d arguments but got %d", c->function->arity - 1, argc);
+    return false;
+  }
+  return push_frame(c, vm.sp - argc - 1, vm.sp - argc - 1);
+}
+
 /* recv.name(args): a method gets the receiver as its slot 0; a field holding a
- * function is called as an ordinary function and the receiver is dropped. */
-static bool invoke(ObjString* name, int argc) {
+ * function is called as an ordinary function and the receiver is dropped.
+ * `ic` (TARN_INLINE_CACHE, else NULL) remembers the last record shape seen at this call site:
+ * on a hit the two table lookups are skipped. Errors are never cached. */
+static bool invoke(CallFrame* frame, uint16_t name_const, int argc, InlineCache* ic) {
   Value recv = vm.sp[-argc - 1];
   if (!IS_INSTANCE(recv)) {
     vm_runtime_error("only record instances have fields");
     return false;
   }
   ObjInstance* in = AS_INSTANCE(recv);
-  Value v;
-  if (table_get(&in->record->methods, name, &v)) {
-    ObjClosure* c = AS_CLOSURE(v);
-    if (argc + 1 != c->function->arity) {
-      vm_runtime_error("expected %d arguments but got %d", c->function->arity - 1, argc);
-      return false;
-    }
-    return push_frame(c, vm.sp - argc - 1, vm.sp - argc - 1);
+  ObjRecord* rec = in->record;
+#if TARN_INLINE_CACHE
+  if (ic->shape == rec->shape_id) {
+    if (ic->method) return call_method(ic->method, argc);
+    Value field = in->fields[ic->index];
+    vm.sp[-argc - 1] = field;
+    return call_value(field, argc);
   }
-  if (table_get(&in->record->field_index, name, &v)) {
+#endif
+  ObjString* name = AS_STRING(frame->closure->function->chunk.constants.values[name_const]);
+  Value v;
+  if (table_get(&rec->methods, name, &v)) {
+    ObjClosure* c = AS_CLOSURE(v);
+#if TARN_INLINE_CACHE
+    ic->shape = rec->shape_id;
+    ic->method = c;
+#endif
+    return call_method(c, argc);
+  }
+  if (table_get(&rec->field_index, name, &v)) {
+#if TARN_INLINE_CACHE
+    ic->shape = rec->shape_id;
+    ic->method = NULL;
+    ic->index = (uint32_t)AS_NUM(v);
+#endif
     Value field = in->fields[(int)AS_NUM(v)];
     vm.sp[-argc - 1] = field;
     return call_value(field, argc);
   }
-  vm_runtime_error("record '%s' has no method or field '%s'", in->record->name->chars, name->chars);
+  vm_runtime_error("record '%s' has no method or field '%s'", rec->name->chars, name->chars);
   return false;
 }
 
@@ -295,6 +321,13 @@ static bool is_index(Value v) { return IS_NUM(v) && isfinite(AS_NUM(v)) && AS_NU
 #define READ_U16() (ip += 2, (uint16_t)(ip[-2] | (ip[-1] << 8)))
 #define READ_CONST() (frame->closure->function->chunk.constants.values[READ_U16()])
 #define READ_STRING() AS_STRING(READ_CONST())
+#define MAYBE_UNUSED __attribute__((unused))
+#define CONST_AT(k) (frame->closure->function->chunk.constants.values[(k)])
+#if TARN_INLINE_CACHE
+#define IC_AT(i) (&frame->closure->function->ics[(i)])
+#else
+#define IC_AT(i) ((InlineCache*)NULL)
+#endif
 #define PUSH(v) (*vm.sp++ = (v))
 #define POP() (*--vm.sp)
 #define PEEK(n) (vm.sp[-1 - (n)])
@@ -514,11 +547,11 @@ static InterpretResult run(void) {
         NEXT();
       }
       CASE(INVOKE): {
-        ObjString* name = READ_STRING();
+        uint16_t name_const = READ_U16();
         int argc = READ_BYTE();
-        (void)READ_U16(); /* inline-cache slot, unused in the baseline */
+        uint16_t ic MAYBE_UNUSED = READ_U16(); /* inline-cache slot; unused (and the array absent) without TARN_INLINE_CACHE */
         frame->ip = ip;
-        if (!invoke(name, argc)) return INTERPRET_RUNTIME_ERROR;
+        if (!invoke(frame, name_const, argc, IC_AT(ic))) return INTERPRET_RUNTIME_ERROR;
         REFRESH();
         NEXT();
       }
@@ -566,25 +599,52 @@ static InterpretResult run(void) {
         NEXT();
       }
       CASE(GETF): {
-        ObjString* name = READ_STRING();
-        (void)READ_U16();
+        uint16_t name_const = READ_U16();
+        uint16_t ic MAYBE_UNUSED = READ_U16();
         if (!IS_INSTANCE(PEEK(0))) FAIL("only record instances have fields");
         ObjInstance* in = AS_INSTANCE(PEEK(0));
+#if TARN_INLINE_CACHE
+        InlineCache* cache = IC_AT(ic);
+        if (cache->shape == in->record->shape_id) {
+          PEEK(0) = in->fields[cache->index];
+          NEXT();
+        }
+#endif
+        ObjString* name = AS_STRING(CONST_AT(name_const));
         Value idx;
         if (!table_get(&in->record->field_index, name, &idx))
           FAIL("record '%s' has no field '%s'", in->record->name->chars, name->chars);
+#if TARN_INLINE_CACHE
+        cache->shape = in->record->shape_id;
+        cache->index = (uint32_t)AS_NUM(idx);
+#endif
         PEEK(0) = in->fields[(int)AS_NUM(idx)];
         NEXT();
       }
       CASE(SETF): {
-        ObjString* name = READ_STRING();
-        (void)READ_U16();
+        uint16_t name_const = READ_U16();
+        uint16_t ic MAYBE_UNUSED = READ_U16();
         if (!IS_INSTANCE(PEEK(1))) FAIL("only record instances have fields");
         ObjInstance* in = AS_INSTANCE(PEEK(1));
-        Value idx;
-        if (!table_get(&in->record->field_index, name, &idx))
-          FAIL("record '%s' has no field '%s'", in->record->name->chars, name->chars);
-        in->fields[(int)AS_NUM(idx)] = PEEK(0);
+        int field;
+#if TARN_INLINE_CACHE
+        InlineCache* cache = IC_AT(ic);
+        if (cache->shape == in->record->shape_id) {
+          field = (int)cache->index;
+        } else
+#endif
+        {
+          ObjString* name = AS_STRING(CONST_AT(name_const));
+          Value idx;
+          if (!table_get(&in->record->field_index, name, &idx))
+            FAIL("record '%s' has no field '%s'", in->record->name->chars, name->chars);
+          field = (int)AS_NUM(idx);
+#if TARN_INLINE_CACHE
+          cache->shape = in->record->shape_id;
+          cache->index = (uint32_t)field;
+#endif
+        }
+        in->fields[field] = PEEK(0);
         Value v = POP();
         PEEK(0) = v;
         NEXT();

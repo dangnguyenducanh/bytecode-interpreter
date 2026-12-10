@@ -38,11 +38,23 @@ struct ObjString {
   char chars[]; /* length bytes plus a NUL (strings may also contain NUL bytes) */
 };
 
+/* One property-access site of a function (TARN_INLINE_CACHE). `shape` is the record's monotonic shape id
+ * (SPEC D18) seen last time, 0 = empty. GETF/SETF keep the field number in `index`; INVOKE keeps either the
+ * method closure (`method`) or, when the name is a field holding a function, the field number. No pointer
+ * here is a GC root: a hit needs an instance of the record with that shape id, and that record owns the
+ * method, so the pointer is alive whenever the shape id matches (ids are never reused). */
+typedef struct {
+  uint32_t shape;
+  uint32_t index;
+  struct ObjClosure* method;
+} InlineCache;
+
 typedef struct {
   Obj obj;
   int arity;         /* parameters, `self` included for methods */
   int upvalue_count;
-  int ic_count;      /* property-access sites (inline cache slots, Step 3) */
+  int ic_count;      /* property-access sites: operand of GETF/SETF/INVOKE indexes `ics` */
+  InlineCache* ics;  /* ic_count zero-filled entries, allocated by the compiler; NULL unless TARN_INLINE_CACHE */
   int max_stack;     /* value-stack slots the frame can need (see compiler.c) */
   Chunk chunk;
   ObjString* name;   /* NULL: anonymous or script */
@@ -55,7 +67,7 @@ typedef struct ObjUpvalue {
   struct ObjUpvalue* next; /* open list, sorted by stack address, highest first */
 } ObjUpvalue;
 
-typedef struct {
+typedef struct ObjClosure {
   Obj obj;
   ObjFunction* function;
   ObjUpvalue** upvalues;

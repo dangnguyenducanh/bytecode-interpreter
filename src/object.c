@@ -101,6 +101,7 @@ ObjFunction* new_function(void) {
   f->arity = 0;
   f->upvalue_count = 0;
   f->ic_count = 0;
+  f->ics = NULL;
   f->max_stack = 0;
   f->name = NULL;
   chunk_init(&f->chunk);
@@ -190,7 +191,12 @@ size_t object_size(const Obj* o) {
 void free_object(Obj* o) {
   if (vm.gc_log) fprintf(vm.errout, "[gc] %p free type %d\n", (void*)o, (int)o->type);
   switch (o->type) {
-    case OBJ_FUNCTION: chunk_free(&((ObjFunction*)o)->chunk); break;
+    case OBJ_FUNCTION: {
+      ObjFunction* f = (ObjFunction*)o;
+      FREE_ARRAY(InlineCache, f->ics, f->ics ? f->ic_count : 0);
+      chunk_free(&f->chunk);
+      break;
+    }
     case OBJ_CLOSURE: {
       ObjClosure* c = (ObjClosure*)o;
       FREE_ARRAY(ObjUpvalue*, c->upvalues, c->upvalue_count);

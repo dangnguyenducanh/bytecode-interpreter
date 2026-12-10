@@ -1,0 +1,6 @@
+# the site works for A, then meets a record without the method: the error must still be reported
+rec A(x) { fn m(self) { return self.x; } }
+rec B(y)
+fn call(o) { return o.m(); }
+print(call(A(1)), call(A(2)));
+print(call(B(3)));

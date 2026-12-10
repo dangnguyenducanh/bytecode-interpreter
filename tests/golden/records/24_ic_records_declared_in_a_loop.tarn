@@ -1,0 +1,13 @@
+# a record type declared inside a loop is a new type each time; a cached site must never take a method
+# or field index from the type of an earlier iteration (their closures capture different variables)
+fn call_get(o) { return o.get(); }
+fn read_k(o) { return o.k; }
+let kept = [];
+for i in 0..40 {
+  rec T(k, j) { fn get(self) { return self.k + i; } }
+  let t = T(i * 2, 0);
+  let junk = [str(i), [i, i]];
+  if i % 13 == 0 { push(kept, t); }
+  if i % 10 == 9 { print(i, call_get(t), read_k(t), t); }
+}
+for t in kept { print(call_get(t), read_k(t)); }

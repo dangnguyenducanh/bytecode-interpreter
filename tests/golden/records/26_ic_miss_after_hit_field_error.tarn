@@ -1,0 +1,6 @@
+# a cached field read meets a record that lacks the field: the error names the record and the field
+rec A(x, y)
+rec B(y)
+fn read(o) { return o.x; }
+print(read(A(1, 2)), read(A(3, 4)));
+print(read(B(5)));

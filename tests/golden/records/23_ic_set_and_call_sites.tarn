@@ -1,0 +1,13 @@
+# writes and calls through one site that alternates between shapes; a field holding a function
+# is called without self, a method of the same name on another record gets self
+rec P(f, n)
+rec Q(n, g) { fn f(self, a) { return a + 100 + self.n; } }
+fn call(o, a) { return o.f(a); }
+fn bump(o) { o.n = o.n + 1; return o.n; }
+let p = P(fn(a) { return a * 2; }, 0);
+let q = Q(0, nil);
+for i in 0..3 {
+  print(call(p, 5), call(q, 5), bump(p), bump(q), bump(q));
+}
+p.f = fn(a) { return a - 1; };
+print(call(p, 5), call(q, 1), p.n, q.n);

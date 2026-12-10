@@ -718,6 +718,13 @@ static ObjFunction* end_compiler(void) {
   emit_op(OP_NIL, parser.previous.line);
   emit_op(OP_RET, parser.previous.line);
   ObjFunction* f = current->function;
+#if TARN_INLINE_CACHE
+  /* f is still reachable through the compiler chain while this allocation may collect */
+  if (f->ic_count > 0) {
+    f->ics = GROW_ARRAY(InlineCache, NULL, 0, f->ic_count);
+    memset(f->ics, 0, sizeof(InlineCache) * (size_t)f->ic_count);
+  }
+#endif
   current = current->enclosing;
   return f;
 }
