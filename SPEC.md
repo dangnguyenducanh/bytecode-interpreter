@@ -18,9 +18,7 @@ What I must be able to explain in an interview, line by line: how a Pratt parser
 
 Own design: the language is not Lox. Syntax, semantics (records, `match`, per-iteration loop variables, assignment/globals model), bytecode and compiler structure are mine. Crafting Interpreters (Nystrom, craftinginterpreters.com) is the source of *ideas* (Pratt parsing, upvalues, tri-colour GC, NaN boxing); no Lox code is copied.
 
-Target CV bullet (placeholders stay unfilled until measured, see section 9):
-
-> Built a bytecode interpreter for my own scripting language in C (lexer, Pratt parser, single-pass compiler, stack VM, closures, mark-and-sweep GC): [X]× faster than my tree-walking version on [benchmarks], [N] tests, and [H] hours of parser fuzzing with no crashes.
+Headline numbers (placeholders stay unfilled until measured, see section 9): the speedup of the VM over my tree-walking version on a named list of benchmarks, the test counts, and the hours of parser fuzzing with no crashes.
 
 ---
 
@@ -42,7 +40,7 @@ Target CV bullet (placeholders stay unfilled until measured, see section 9):
 | D12 | Globals are resolved **at compile time to array slots** (name to u16 index; slot starts UNDEFINED; read of UNDEFINED is the runtime error `undefined variable 'x'`). | Faster than hashed globals, same observable behaviour as a dict lookup in the tree-walkers. |
 | D13 | Baseline VM: 16-byte tagged `Value`, `switch` dispatch, hash lookups for fields/methods. Optimizations are **compile-time toggles** (`TARN_COMPUTED_GOTO`, `TARN_NANBOX`, `TARN_INLINE_CACHE`), each landed as its own commit with before/after in PERF_LOG.md; a 2^3 ablation is reported. | Honest before/after and a baseline that stays reproducible. |
 | D14 | Baselines: `python3` = the conda environment's CPython 3.11.18; Lua = its `lua` 5.5.0 (conda-forge build, PUC-Rio, not LuaJIT). Versions and the build flags that can be read are printed into `results/env.txt`. | Only what is installed locally can be compared. |
-| D15 | `tarn-tw` (C tree-walker, shared runtime, GC disabled, per-call frames freed on return when no closure can capture them) is built so that [X] compares like with like. If it cannot be finished, [X] is reworded (section 9). | The Python tree-walker is 50-200× slower than any C VM purely because of Python; quoting that as "faster than my tree-walker" would mislead. |
+| D15 | `tarn-tw` (C tree-walker, shared runtime, GC disabled, per-call frames freed on return when no closure can capture them) is built so that the headline speedup compares like with like. If it cannot be finished, the claim is reworded (section 9). | The Python tree-walker is 50-200× slower than any C VM purely because of Python; quoting that as "faster than my tree-walker" would mislead. |
 | D16 | Profiling: callgrind (valgrind from conda-forge into project-local `.tools/`; if it does not run on this CPU, fall back to gprof `-pg` plus a built-in opcode and opcode-pair histogram, `TARN_STATS` build). | `perf` is blocked on this host. |
 | D17 | Build system: plain `Makefile` with out-of-tree variants `build/<variant>/`; no CMake. | One file, readable in an interview. |
 | D18 | Inline-cache key is a **monotonic `shape_id`** stored in the record object, not the record pointer. | A freed record's address can be reused by a new one (record declared in a loop); a pointer key would give a stale hit. A regression test is required. |
@@ -321,7 +319,7 @@ lexer 15, expressions 25, statements/control flow 20, functions and closures 25 
 | M5 | GC | Mark-sweep with weak intern table, `--gc-stress`, `--gc-log`; the **whole golden suite passes under ASan+UBSan in stress mode** (`make test-asan-stress`, 0 sanitizer reports); GC unit tests (random object graphs, cycles, weak string table) pass in stress mode; a program that allocates 10x `next_gc` in garbage ends with bounded `bytes_allocated` (checked with `--stats`); shape-id regression test (D18). |
 | M6 | Fuzzing: `fuzz_compile`, `fuzz_vm` harnesses, seeds, dictionary, `run_fuzz.sh`; campaign | Harnesses build and a 5-minute smoke on each is clean (counts toward the 8 h); campaign per section 8; report numbers from the logs; any crash is fixed, gets a regression test in `tests/regress/`, and is listed in the README. |
 | M7 | Benchmarks, baselines, profile, 3 optimizations, PERF_LOG.md | Seven benchmarks (section 9.1) give identical output in Tarn, Lua, CPython; protocol of 9.2; profile output saved in `results/profile/`; each of NaN-boxing, computed goto, inline cache lands in its own commit with a PERF_LOG entry (hypothesis, profile evidence, change, before/after table, verdict, including regressions or no-ops); all golden tests still pass in every variant; ablation table complete. |
-| M8 | `tarn-tw` | Passes >= 95 % of the golden suite *by name list* in PROGRESS.md (remaining failures explained) and 100 % of the benchmarks' outputs. If not met by the end of Step 3, drop it, reword [X] (section 9.3). |
+| M8 | `tarn-tw` | Passes >= 95 % of the golden suite *by name list* in PROGRESS.md (remaining failures explained) and 100 % of the benchmarks' outputs. If not met by the end of Step 3, drop it, reword the headline speedup (section 9.3). |
 | M9 | README, final results | Every number from a file in `results/` with the command that produced it; sections: results table first, architecture diagram, key plot, method, what did not work, reproduce, limits; Mermaid architecture; key plot embedded; "What didn't work" with numbers; reproduce steps with generic commands. |
 
 ---
@@ -331,7 +329,7 @@ lexer 15, expressions 25, statements/control flow 20, functions and closures 25 
 - Targets: `fuzz_compile` (source bytes -> `vm_init`, `compile`, `vm_free`; the VM runs with a tiny `next_gc` and GC logging off so collections happen *during* compilation; heap limit 256 MB) and `fuzz_vm` (compile, then run with `max_steps = 200000`, heap limit 64 MB, stdout to `/dev/null`). Both built `clang -O1 -g -fsanitize=fuzzer,address,undefined,float-cast-overflow -fno-sanitize-recover=all`.
 - Flags: `-max_len=2048 -rss_limit_mb=2048 -timeout=5 -dict=fuzz/tarn.dict -print_final_stats=1 -artifact_prefix=private/crashes/`, `-fork=2` under `taskset -c 3,4` (the top process merges corpora; each child is one core), logs in `logs/`.
 - Budget: smoke 5 min x 2 cores x 2 targets (0.33 CPU-h, run in Step 2), parser campaign `fuzz_compile` 2 cores x 2.5 h = 5 CPU-h, VM campaign `fuzz_vm` 2 cores x 1 h = 2 CPU-h; total 7.33, reserve 0.67 for a re-run after a fix. Every minute run counts; the README reports the exact total.
-- [H] is the CPU-hours (wall x 2 cores) of the last uninterrupted `fuzz_compile` campaign on the **final** code; earlier campaigns that found crashes are listed separately with what they found. Report: wall time, CPU-hours, total executions (`stat::number_of_executed_units`), `cov`/`ft` at the end, minimized corpus size (`-merge=1`), crashes found/fixed.
+- The headline fuzz hours are the CPU-hours (wall x 2 cores) of the last uninterrupted `fuzz_compile` campaign on the **final** code; earlier campaigns that found crashes are listed separately with what they found. Report: wall time, CPU-hours, total executions (`stat::number_of_executed_units`), `cov`/`ft` at the end, minimized corpus size (`-merge=1`), crashes found/fixed.
 - Crash policy: a crash is my bug. Reproducer stays in `private/` until fixed; the fix adds `tests/regress/fuzz_NNN.tarn` (a small reduced program, plus `.out/.err`); public files state counts and bug classes only.
 - No timing runs while fuzzing (cores shared): order is benchmarks first (Step 3), campaign last (Step 4).
 
@@ -357,14 +355,14 @@ lexer 15, expressions 25, statements/control flow 20, functions and closures 25 
 
 `tools/bench.py`: pinned with `taskset -c 3`; one warm-up run discarded; >= 7 timed runs per (benchmark, implementation), **interleaved** (round robin across implementations, so drift hits all equally); wall time and user+sys CPU time from `os.wait4`; median plus min-max reported; `uptime` load averages recorded before and after each series and written next to every number; results `results/bench_full.csv`, `results/bench_small.csv`, machine and versions `results/env.txt` (CPU model, kernel, clang, CPython 3.11.18, Lua 5.5.0, flags `-O2 -DNDEBUG`). The host runs at load 25-40, so absolute seconds are noisy; ratios of medians from interleaved runs are the claim.
 
-### 9.3 Placeholders in the CV bullet
+### 9.3 Measurement plan for the headline numbers
 
-| Placeholder | Measurement | Wording rule |
+| Headline number | Measurement | Wording rule |
 |---|---|---|
-| **[X]** | geometric mean over the five required benchmarks (`fib loops strbuild methods bintrees`) of `median(tarn-tw) / median(tarn final)` at `full` size, min-max across the five also reported | If `tarn-tw` exists and is correct: "[X]× faster than my tree-walking version". If not: "[X]× faster than my Python tree-walking reference interpreter (small inputs; includes the C-vs-Python gap)" or, better, drop the claim and use "within [a]× of Lua 5.5 and [b]× of CPython 3.11 on the same scripts" with the measured ratios. If the VM is slower than CPython or Lua on some benchmark, say which. |
-| **[benchmarks]** | the five names above (plus `sieve`, `closures` in the README table) | List exactly those used for [X]. |
-| **[N]** | tests: number of golden programs passing on both `ref` and `tarn` (and under ASan+stress) plus number of C unit tests; random differential programs reported separately as "[M] random programs" | Say what is counted ("[n1] golden programs, [n2] unit tests, [M] random differential programs"). |
-| **[H]** | CPU-hours of the last uninterrupted `fuzz_compile` campaign on the final code (section 8) | "no crashes" only if true. If crashes were found and fixed: "found and fixed [K] crashes, then [H] CPU-hours clean". |
+| **speedup** | geometric mean over the five required benchmarks (`fib loops strbuild methods bintrees`) of `median(tarn-tw) / median(tarn final)` at `full` size, min-max across the five also reported | If `tarn-tw` exists and is correct: "N times faster than my tree-walking version". If not: "N times faster than my Python tree-walking reference interpreter (small inputs; includes the C-vs-Python gap)" or, better, drop the claim and use "within a times of Lua 5.5 and b times of CPython 3.11 on the same scripts" with the measured ratios. If the VM is slower than CPython or Lua on some benchmark, say which. |
+| **benchmarks** | the five names above (plus `sieve`, `closures` in the README table) | List exactly those used for the speedup. |
+| **tests** | number of golden programs passing on both `ref` and `tarn` (and under ASan+stress) plus number of C unit tests; random differential programs reported separately | Say what is counted (golden programs, unit tests, random differential programs). |
+| **fuzz hours** | CPU-hours of the last uninterrupted `fuzz_compile` campaign on the final code (section 8) | "no crashes" only if true. If crashes were found and fixed: say how many were found and fixed, then the clean CPU-hours. |
 
 ### 9.4 Experiments matrix, results table, plot
 
@@ -397,7 +395,7 @@ Results table (README and `results/summary.md`): `benchmark | size | implementat
 | VM not faster than Lua or CPython | report honestly; the claim then is vs `tarn-tw`; "What didn't work" documents it. |
 | NaN-boxing and shape-id bugs | NaN round-trip unit tests; pointer-width assert; stress+ASan suite runs on all optimization variants. |
 | Fuzzer finds a deep-recursion crash | D10 nesting limit; D11 call limit; fuzz_vm bounds steps and heap. |
-| `tarn-tw` takes too long | M8 is dropped at the end of Step 3 and [X] reworded (9.3). |
+| `tarn-tw` takes too long | M8 is dropped at the end of Step 3 and the headline speedup reworded (9.3). |
 | valgrind unsupported on this CPU | gprof + opcode histogram (D16). |
 | Binary size/commit hygiene | no file > 5 MB committed; corpora, crashes and builds are gitignored. |
 
@@ -430,14 +428,14 @@ Goal: measured speed-ups, honest baselines.
 - Write the seven benchmarks in Tarn, Lua, Python with checksums; `bench/sizes.json`; `tools/bench.py`; `results/env.txt`.
 - Baseline measurements for all implementations; profile (callgrind or gprof + `TARN_STATS` histogram), write the hypothesis for each optimization from the profile before implementing.
 - Land NaN-boxing, computed goto, inline caching as separate commits with PERF_LOG.md entries; keep toggles; ablation over 8 variants; run golden + ASan stress on every variant that changed value representation or dispatch.
-- Build `tarn-tw` (M8) by the middle of the step; if it is not passing by the end of the step, drop it and reword [X] per 9.3.
+- Build `tarn-tw` (M8) by the middle of the step; if it is not passing by the end of the step, drop it and reword the headline speedup per 9.3.
 - Plots `results/speedup.png`, `results/ablation.png`, `results/summary.md`.
-- Acceptance: all seven benchmarks print identical checksums in Tarn, Lua, CPython; protocol of 9.2 followed (>= 7 interleaved runs, median, min-max, load recorded); three PERF_LOG entries with before/after numbers; final VM >= baseline VM on the geometric mean (if not, say so and keep the faster configuration as default); `results/*.csv` regenerate with one documented command; [X] computed per 9.3 (or reworded); no regressions in golden/ASan suites.
+- Acceptance: all seven benchmarks print identical checksums in Tarn, Lua, CPython; protocol of 9.2 followed (>= 7 interleaved runs, median, min-max, load recorded); three PERF_LOG entries with before/after numbers; final VM >= baseline VM on the geometric mean (if not, say so and keep the faster configuration as default); `results/*.csv` regenerate with one documented command; the headline speedup computed per 9.3 (or reworded); no regressions in golden/ASan suites.
 
 ### Step 4: Fuzz campaign, README, final numbers (M6 campaign, M9)
 
 Goal: the hours claim and the finished repo.
 - Run `fuzz_compile` 2 cores x 2.5 h, then `fuzz_vm` 2 cores x 1 h per section 8 on the final binary (background jobs, polled); fix and regress-test any crash, re-run the affected target within the reserve; minimize corpus; coverage of `src/` with the fuzz corpus added.
-- Write README: results table first, Mermaid architecture, key plot, language tour, method, what I measured and how, "What didn't work" (with numbers: negative optimizations, crashes found, anything dropped), reproduce steps (generic commands, no host paths), limits (single-core timing on a shared host, double-only numbers vs Lua/CPython ints, no Unicode, no error recovery, no tail calls, no modules), the final CV bullet wording from 9.3 with the filled numbers, DESIGN.md interview crib (20 questions with short answers).
+- Write README: results table first, Mermaid architecture, key plot, language tour, method, what I measured and how, "What didn't work" (with numbers: negative optimizations, crashes found, anything dropped), reproduce steps (generic commands, no host paths), limits (single-core timing on a shared host, double-only numbers vs Lua/CPython ints, no Unicode, no error recovery, no tail calls, no modules), the headline numbers worded per 9.3 with the filled values, DESIGN.md interview crib (20 questions with short answers).
 - Clean up: no running jobs, `.gitignore` honoured, nothing > 5 MB committed, PROGRESS.md final.
 - Acceptance: fuzz report numbers (wall, CPU-hours, executions, corpus, `cov`/`ft`, crashes) in `results/fuzz.md` and README, total CPU-hours <= 8; every README number traceable to a file in `results/` plus its command; `make check` green from a clean clone; final commit.

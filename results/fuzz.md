@@ -15,7 +15,7 @@ inputs; `cov` = coverage points, `ft` = features, `corpus` = inputs kept, all as
 
 Total CPU-hours counted against the budget: **7.569** of 8 (smoke runs and the voided first `fuzz_vm` smoke are included; see below).
 
-## [H] = 5.03 CPU-hours of `fuzz_compile` on the final code
+## Headline fuzz hours: 5.03 CPU-hours of `fuzz_compile` on the final code
 
 - wall 9057 s on 2 cores, 225,022,753 executions, `cov` 719, `ft` 4585, corpus 1037 inputs at the end, 0 crashes, 0 timeouts, 0 out-of-memory reports.
 

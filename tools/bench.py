@@ -37,7 +37,7 @@ ENV = os.environ.get("ENVDIR") or sys.prefix  # the conda env that holds python,
 PYBIN = os.path.join(ENV, "bin", "python")
 LUABIN = os.path.join(ENV, "bin", "lua")
 BENCHES = ["fib", "loops", "strbuild", "methods", "bintrees", "sieve", "closures"]
-REQUIRED = ["fib", "loops", "strbuild", "methods", "bintrees"]  # the five behind [X] (SPEC 9.3)
+REQUIRED = ["fib", "loops", "strbuild", "methods", "bintrees"]  # the five behind the headline speedup (SPEC 9.3)
 
 # name -> (language dir, extension, argv prefix)
 def _tarn(path):

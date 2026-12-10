@@ -6,7 +6,7 @@
 Reads (all written by tools/bench.py): bench_full.csv (tarn-tw, tarn-base, tarn = final, cpython, lua), ablation_full.csv
 (the 8 toggle combinations), bench_small.csv (also the Python reference), extra_opts.csv (commit-by-commit series of PERF_LOG
 entries 4-6). Writes results/summary.md, results/speedup.png (speedup over tarn-tw, log scale) and results/ablation.png
-(effect of each optimization). [X] is the geometric mean over fib, loops, strbuild, methods, bintrees of
+(effect of each optimization). The headline speedup is the geometric mean over fib, loops, strbuild, methods, bintrees of
 median(tarn-tw) / median(tarn) at full size (SPEC 9.3).
 """
 import csv
@@ -74,7 +74,7 @@ def main():
 
         if all((b, "tarn-tw") in full and (b, "tarn") in full for b in REQUIRED):
             ratios = {b: med(full, b, "tarn-tw") / med(full, b, "tarn") for b in REQUIRED}
-            w("## [X]: tarn (final) against tarn-tw\n")
+            w("## Headline speedup: tarn (final) against tarn-tw\n")
             w("Geometric mean over the five required benchmarks of median(tarn-tw) / median(tarn): **%.2fx**; min-max across the five: %.2fx (%s) to %.2fx (%s)."
               % (geomean(list(ratios.values())), min(ratios.values()), min(ratios, key=ratios.get), max(ratios.values()), max(ratios, key=ratios.get)))
             w("\n| benchmark | tarn-tw s | tarn s | ratio |")

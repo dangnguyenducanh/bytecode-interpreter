@@ -146,7 +146,7 @@ def report():
     vm = hours.get(("campaign", "fuzz_vm"))
     if comp:
         h, r = comp
-        out += [f"## [H] = {h:.2f} CPU-hours of `fuzz_compile` on the final code", "",
+        out += [f"## Headline fuzz hours: {h:.2f} CPU-hours of `fuzz_compile` on the final code", "",
                 f"- wall {r['wall']} s on 2 cores, {r['runs']:,} executions, `cov` {r['cov']}, `ft` {r['ft']}, corpus {r['corp']} inputs at the end, "
                 f"{r['crash']} crashes, {r['timeout']} timeouts, {r['oom']} out-of-memory reports.", ""]
     if vm:

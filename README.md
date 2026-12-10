@@ -1,5 +1,9 @@
 # Tarn: a bytecode interpreter for my own scripting language, in C
 
+A small dynamic language with a C bytecode VM, a Python oracle, a fair C tree-walking baseline, and the test and fuzzing machinery around them.
+
+## 1. Project Introduction
+
 I designed a small dynamic language, Tarn (`.tarn` files), and built it four times: a Python tree-walking
 reference that serves as the test oracle, a C bytecode VM (lexer, Pratt parser fused with a single-pass
 compiler, stack VM, closures with upvalues, mark-and-sweep GC), a C tree-walker on the same runtime so that
@@ -8,59 +12,32 @@ machinery around them. The language has records with methods and a `match` with 
 which is the feature I added to the usual core. Nothing is copied from Lox or from any book's code; ideas
 (Pratt parsing, upvalues, tri-colour marking, NaN-boxing, inline caches) are credited in `DESIGN.md`.
 
-## Results
+I built it to find out how much a bytecode VM really buys over a tree-walker when the comparison is fair, and to
+check every piece of it (parser, compiler, VM, closures, collector) with tests that can fail. The problem with the
+usual claim "bytecode is faster than a tree-walker" is the baseline: a Python tree-walker against a C VM measures C
+against Python, so I built `tarn-tw`, a C tree-walker on the same runtime.
 
-Every number below comes from a file under `results/`, written by the command in the last column. Timing
-protocol: one pinned core of a shared host (Intel Core Ultra 9 285K, load average 27-46 from other users),
-size `full`, one discarded warm-up run, 7 interleaved runs, medians; min-max, CPU time and the load average
-before and after each benchmark are in the CSV files. Versions: clang 23.1.7 `-O2`, CPython 3.11.18, Lua 5.5.0
-(`results/env.txt`). Only ratios of medians from one interleaved series are claims; the absolute seconds move
-with the host's load.
+The headline result: the bytecode VM is **1.38x** faster than my tree-walker (geometric mean over `fib loops
+strbuild methods bintrees`), not 10x, and it is *slower* than the tree-walker on tight arithmetic loops (`loops`
+0.79x). Against production interpreters it is competitive, not better: faster than CPython 3.11 on 5 of 7 programs
+and than Lua 5.5 on 3 of 7. Correctness is checked by 284 golden programs, 406,162 unit-test checks, 38,498 random
+differential programs against the Python oracle (26,000 + 6,499 + 5,999, 0 mismatches) and about 7 CPU-hours of
+libFuzzer on the parser and the VM (225,022,753 + 24,525,975 = about 249 million executions, 0 crashes).
 
-| what | result | file, command |
-|---|---|---|
-| VM against my C tree-walker (`tarn-tw`), geometric mean over `fib loops strbuild methods bintrees` | **1.38x** faster; per benchmark 1.69x, 0.79x (slower), 1.61x, 2.09x, 1.13x | `results/summary.md`, `python tools/bench.py --size full --impls tarn-tw,tarn-base,tarn,cpython,lua --runs 7 --out results/bench_full` |
-| VM against CPython 3.11 (median seconds, below 1 = Tarn faster) | `fib` 0.72, `loops` 1.39, `strbuild` 0.94, `methods` 0.59, `bintrees` 0.45, `sieve` 1.18, `closures` 0.71: faster on 5 of 7 | same |
-| VM against Lua 5.5 | `fib` 1.33, `loops` 4.17, `strbuild` 0.93, `methods` 0.55, `bintrees` 0.75, `sieve` 2.53, `closures` 1.86: faster on 3 of 7 | same |
-| Final VM against the VM as first written (16-byte values, `switch`, hash lookups) | 1.67x geometric mean over seven benchmarks (`loops` 2.76x, `strbuild` 2.58x, `methods` 1.65x, `sieve` 1.38x, `closures` 1.29x, `fib` 1.15x, `bintrees` 1.50x) | `results/bench_baseline_full.csv`, `PERF_LOG.md` |
-| Ablation, three toggles on against off | 1.25x geometric mean; marginal NaN-boxing 1.18x, inline cache 1.045x (1.32x on `methods`), computed goto 1.02x | `results/ablation_full.csv`, `tools/run_all_bench.sh` |
-| Golden programs (stdout, stderr, exit code) | 284 of 284 on `ref`, `tarn`, `tarn-tw`; 284 of 284 on `tarn` and `tarn-tw` under ASan+UBSan (`tarn` with `--gc-stress`, collection before every allocation), 0 reports; also 284 of 284 on each of the 8 toggle combinations | `make test`, `make test-asan-stress`, `make test-variants` |
-| C unit tests | 406,162 checks, 0 failures, in each of 8 variants, with and without `--stress`, also under ASan+UBSan | `make test-variants` |
-| Random differential programs against the Python oracle | 26,000 for `tarn`, 6,499 for `tarn` under ASan+UBSan `--gc-stress`, 5,999 for `tarn-tw`: 0 mismatches (stdout, stderr and exit code identical). Three programs hit the time limit: one (seed 5783, 65 MB of output) was re-run at 6x the limit and agrees, the other two are not in the counts | `results/difftest.txt`, `python tools/difftest.py --n N ref tarn` |
-| Line coverage of `src/` and `src/tw/` | 96.4 % (golden suite, unit tests, CLI invocations); with the fuzz corpora added: 97.0 % (120 of 4,027 lines missed) | `results/coverage.txt`, `make cov`; `results/fuzz/coverage.txt` |
-| Fuzzing, `fuzz_compile` (lexer and compiler under ASan+UBSan, 2 cores) | **5.03 CPU-hours** (9,057 s on 2 cores) on the final code, 225,022,753 executions, 0 crashes, 0 timeouts, 0 out-of-memory | `results/fuzz.md`, `fuzz/run_fuzz.sh fuzz_compile 9000` |
-| Fuzzing, `fuzz_vm` (compile, then run, 2 cores) | **2.02 CPU-hours** (3,638 s on 2 cores), 24,525,975 executions, 0 crashes, 0 timeouts, 0 out-of-memory | `results/fuzz.md`, `fuzz/run_fuzz.sh fuzz_vm 3600` |
+## 2. Project Overview, Features and Results
 
-The honest reading of the first rows: the bytecode VM is **1.4x** faster than my tree-walker on average, not
-10x, and it is *slower* than the tree-walker on tight arithmetic loops (`loops` 0.79x). The tree-walker is a
-conservative baseline (details under "Method"), so the true gap against a naive tree-walker would be larger.
-Against production interpreters the VM is competitive, not better: it beats CPython on five of seven programs
-and Lua on three of seven, and loses to Lua by 4x on `loops`.
+### Features
 
-![speedup over the tree-walker](results/speedup.png)
+- Language: `nil`, booleans, one numeric type (IEEE double), byte strings, lists, functions, closures that capture
+  variables by reference, records with methods (no inheritance), and `match` with list and record patterns (the
+  feature I added to the usual core). One page: `LANGUAGE.md`; exact error messages: `docs/ERRORS.md`.
+- Four implementations under one contract: `ref` (Python tree-walker, the oracle), `tarn` (C bytecode VM), `tarn-tw`
+  (C tree-walker on the same runtime), and a disassembler (`tarn --dis`).
+- Mark-and-sweep GC with a stress mode (`--gc-stress`, collection before every allocation).
+- Test and fuzzing machinery: golden suite, C unit tests, random program generator with a differential tester,
+  libFuzzer harnesses, coverage and benchmark tooling.
 
-`results/speedup.png`: each group is one benchmark; bars are speedup over `tarn-tw` (log scale, above the line
-at 1 is faster). Light blue is the VM with the three toggles off, dark blue the final VM. Generated by
-`python tools/summary.py`.
-
-![ablation](results/ablation.png)
-
-`results/ablation.png`: the effect of each optimization toggle (all eight combinations are in
-`results/summary.md` and `PERF_LOG.md`).
-
-Medians in seconds at full size (`results/summary.md`; load average 34-46 during these series):
-
-| benchmark | tarn | tarn-tw | CPython 3.11 | Lua 5.5 |
-|---|---|---|---|---|
-| fib(37) | 0.982 | 1.659 | 1.371 | 0.736 |
-| loops (9000 x 9000) | 1.959 | 1.543 | 1.405 | 0.470 |
-| strbuild | 0.456 | 0.734 | 0.485 | 0.491 |
-| methods (5M calls) | 0.495 | 1.036 | 0.833 | 0.893 |
-| bintrees (depth 16) | 0.748 | 0.847 | 1.655 | 0.997 |
-| sieve (15M) | 1.258 | 1.216 | 1.063 | 0.497 |
-| closures (25M calls) | 1.145 | 1.306 | 1.604 | 0.615 |
-
-## Architecture
+### Architecture
 
 ```mermaid
 flowchart LR
@@ -90,7 +67,7 @@ flowchart LR
 Design decisions, each with the alternative I rejected and the trade-off, are in `DESIGN.md` (sections 1-14),
 and section 15 is a list of 20 questions with short answers.
 
-## The language in two minutes
+### The language in two minutes
 
 One page: `LANGUAGE.md`. Exact error messages: `docs/ERRORS.md`. This program is `examples/tour.tarn`; its
 output is checked by `ref/tests/test_examples.py`.
@@ -145,7 +122,59 @@ $ tarn --dis fib.tarn            # fn fib(n) { if n < 2 { return n; } return fib
 ...
 ```
 
-## Method
+### Results
+
+Every number below comes from a file under `results/`, written by the command in the last column. Timing
+protocol: one pinned core of a shared host (Intel Core Ultra 9 285K, load average 27-46 from other users),
+size `full`, one discarded warm-up run, 7 interleaved runs, medians; min-max, CPU time and the load average
+before and after each benchmark are in the CSV files. Versions: clang 23.1.7 `-O2`, CPython 3.11.18, Lua 5.5.0
+(`results/env.txt`). Only ratios of medians from one interleaved series are claims; the absolute seconds move
+with the host's load.
+
+| what | result | file, command |
+|---|---|---|
+| VM against my C tree-walker (`tarn-tw`), geometric mean over `fib loops strbuild methods bintrees` | **1.38x** faster; per benchmark 1.69x, 0.79x (slower), 1.61x, 2.09x, 1.13x | `results/summary.md`, `python tools/bench.py --size full --impls tarn-tw,tarn-base,tarn,cpython,lua --runs 7 --out results/bench_full` |
+| VM against CPython 3.11 (median seconds, below 1 = Tarn faster) | `fib` 0.72, `loops` 1.39, `strbuild` 0.94, `methods` 0.59, `bintrees` 0.45, `sieve` 1.18, `closures` 0.71: faster on 5 of 7 | same |
+| VM against Lua 5.5 | `fib` 1.33, `loops` 4.17, `strbuild` 0.93, `methods` 0.55, `bintrees` 0.75, `sieve` 2.53, `closures` 1.86: faster on 3 of 7 | same |
+| Final VM against the VM as first written (16-byte values, `switch`, hash lookups) | 1.67x geometric mean over seven benchmarks (`loops` 2.76x, `strbuild` 2.58x, `methods` 1.65x, `sieve` 1.38x, `closures` 1.29x, `fib` 1.15x, `bintrees` 1.50x) | `results/bench_baseline_full.csv`, `PERF_LOG.md` |
+| Ablation, three toggles on against off | 1.25x geometric mean; marginal NaN-boxing 1.18x, inline cache 1.045x (1.32x on `methods`), computed goto 1.02x | `results/ablation_full.csv`, `tools/run_all_bench.sh` |
+| Golden programs (stdout, stderr, exit code) | 284 of 284 on `ref`, `tarn`, `tarn-tw`; 284 of 284 on `tarn` and `tarn-tw` under ASan+UBSan (`tarn` with `--gc-stress`, collection before every allocation), 0 reports; also 284 of 284 on each of the 8 toggle combinations | `make test`, `make test-asan-stress`, `make test-variants` |
+| C unit tests | 406,162 checks, 0 failures, in each of 8 variants, with and without `--stress`, also under ASan+UBSan | `make test-variants` |
+| Random differential programs against the Python oracle | 26,000 for `tarn`, 6,499 for `tarn` under ASan+UBSan `--gc-stress`, 5,999 for `tarn-tw`: 0 mismatches (stdout, stderr and exit code identical). Three programs hit the time limit: one (seed 5783, 65 MB of output) was re-run at 6x the limit and agrees, the other two are not in the counts | `results/difftest.txt`, `python tools/difftest.py --n N ref tarn` |
+| Line coverage of `src/` and `src/tw/` | 96.4 % (golden suite, unit tests, CLI invocations); with the fuzz corpora added: 97.0 % (120 of 4,027 lines missed) | `results/coverage.txt`, `make cov`; `results/fuzz/coverage.txt` |
+| Fuzzing, `fuzz_compile` (lexer and compiler under ASan+UBSan, 2 cores) | **5.03 CPU-hours** (9,057 s on 2 cores) on the final code, 225,022,753 executions, 0 crashes, 0 timeouts, 0 out-of-memory | `results/fuzz.md`, `fuzz/run_fuzz.sh fuzz_compile 9000` |
+| Fuzzing, `fuzz_vm` (compile, then run, 2 cores) | **2.02 CPU-hours** (3,638 s on 2 cores), 24,525,975 executions, 0 crashes, 0 timeouts, 0 out-of-memory | `results/fuzz.md`, `fuzz/run_fuzz.sh fuzz_vm 3600` |
+
+The honest reading of the first rows: the bytecode VM is **1.4x** faster than my tree-walker on average, not
+10x, and it is *slower* than the tree-walker on tight arithmetic loops (`loops` 0.79x, rounded to 0.8x when I quote the 1.4x geometric mean; from `results/summary.md`). The tree-walker is a
+conservative baseline (details under "Method"), so the true gap against a naive tree-walker would be larger.
+Against production interpreters the VM is competitive, not better: it beats CPython on five of seven programs
+and Lua on three of seven, and loses to Lua by 4x on `loops`.
+
+![speedup over the tree-walker](results/speedup.png)
+
+`results/speedup.png`: each group is one benchmark; bars are speedup over `tarn-tw` (log scale, above the line
+at 1 is faster). Light blue is the VM with the three toggles off, dark blue the final VM. Generated by
+`python tools/summary.py`.
+
+![ablation](results/ablation.png)
+
+`results/ablation.png`: the effect of each optimization toggle (all eight combinations are in
+`results/summary.md` and `PERF_LOG.md`).
+
+Medians in seconds at full size (`results/summary.md`; load average 34-46 during these series):
+
+| benchmark | tarn | tarn-tw | CPython 3.11 | Lua 5.5 |
+|---|---|---|---|---|
+| fib(37) | 0.982 | 1.659 | 1.371 | 0.736 |
+| loops (9000 x 9000) | 1.959 | 1.543 | 1.405 | 0.470 |
+| strbuild | 0.456 | 0.734 | 0.485 | 0.491 |
+| methods (5M calls) | 0.495 | 1.036 | 0.833 | 0.893 |
+| bintrees (depth 16) | 0.748 | 0.847 | 1.655 | 0.997 |
+| sieve (15M) | 1.258 | 1.216 | 1.063 | 0.497 |
+| closures (25M calls) | 1.145 | 1.306 | 1.604 | 0.615 |
+
+### Method
 
 **Four implementations, one contract.** `ref` (Python) defines behaviour; `tarn` and `tarn-tw` must agree with
 it on stdout, stderr and exit code for every program. The contract includes evaluation order (operands left to
@@ -166,7 +195,7 @@ tested (`results/gc_bounded.txt`: a program that allocates 28x the first thresho
 
 **Benchmarks.** Seven programs written three times (Tarn, Lua, Python) with identical output, checked on every
 run: `fib`, `loops`, `strbuild`, `methods`, `bintrees`, `sieve`, `closures`. Sizes are in `bench/sizes.json` and
-were fixed once so that the faster of Lua and CPython needs at least 0.5 s. `[X]` is the geometric mean over
+were fixed once so that the faster of Lua and CPython needs at least 0.5 s. The headline speedup is the geometric mean over
 `fib loops strbuild methods bintrees` of `median(tarn-tw) / median(tarn)`. I did not use the Python reference
 as the baseline: it is 50x slower than the C VM at small size (`results/bench_small.csv`), but that number is
 the gap between C and Python, not between bytecode and tree-walking.
@@ -214,7 +243,7 @@ only the front end, 58.1 % of the lines of `src/`; that is by design, it never r
 I found no crash with the fuzzers, so there is no `tests/regress/fuzz_*` file and nothing to list as "found and
 fixed". The bugs in this project were found by the differential tests and the golden suite (see below).
 
-## What didn't work
+### What didn't work
 
 Numbers are from `PERF_LOG.md`, `results/summary.md` and `PROGRESS.md`.
 
@@ -260,7 +289,36 @@ Numbers are from `PERF_LOG.md`, `results/summary.md` and `PROGRESS.md`.
   the last hours were productive. A grammar-aware generator (my `tools/gen_prog.py` already is one) reaches deeper
   states than byte mutation does; the differential runs on generated programs are what found the two real bugs above.
 
-## Reproduce
+### Repository layout
+
+```
+LANGUAGE.md  docs/ERRORS.md  SPEC.md  DESIGN.md  PERF_LOG.md  PROGRESS.md
+src/         lexer, Pratt compiler + emitter, chunk, VM, objects, GC, builtins, disassembler
+src/tw/      the C tree-walker (tarn-tw)
+ref/         the Python reference interpreter and its pytest suite
+tests/       golden programs (tests/golden/*), regression tests, C unit tests (tests/c)
+fuzz/        libFuzzer harnesses, dictionary, seeds, runner script
+bench/       the seven benchmarks in Tarn, Lua and Python, bench/sizes.json
+tools/       golden runner, program generator, differential tester, benchmark runner, profiler, report scripts
+results/     every measured number (CSV, text, plots), results/fuzz/ for the fuzz logs
+examples/    the language tour
+```
+
+## 3. Tech Stack, APIs, and Other Resources
+
+- **Languages:** C (gnu11, built with clang 23.1.7 `-O2`), Python 3.11 (reference interpreter and tooling), shell and
+  GNU make. The Mermaid diagram above is rendered by GitHub.
+- **Tools:** libFuzzer, AddressSanitizer and UndefinedBehaviorSanitizer, llvm-cov (coverage), valgrind 3.28 (callgrind
+  profiles), conda (`environment.yml`). Optional Python packages: pytest, numpy, matplotlib.
+- **Comparison interpreters:** CPython 3.11.18 and Lua 5.5.0 run the same benchmark programs (`results/env.txt`).
+- **External APIs:** none.
+- **Datasets:** none. The golden programs, benchmark programs and random program generator are all my own, and the
+  fuzz seeds are the golden programs; no data is downloaded or redistributed.
+- **Prior work:** nothing is copied from Lox or from any book's code. Pratt parsing, upvalues, tri-colour marking,
+  NaN-boxing and inline caches are ideas credited in `DESIGN.md`, which names Crafting Interpreters (Nystrom) as the
+  source of ideas for Pratt parsing, upvalues, the tri-colour collector and NaN-boxing.
+
+## 4. Getting Started: Setup and Running Instructions
 
 Requirements: conda (or any environment with clang >= 18 incl. libFuzzer and llvm-cov, Python 3.11, GNU make,
 Lua 5.5, valgrind; optional pytest, numpy, matplotlib). `environment.yml` lists them.
@@ -284,7 +342,26 @@ tools/run_all_bench.sh     # every timing CSV, summary.md and both plots; about 
 `make help` lists the targets. The Makefile takes the conda environment from `CONDA_PREFIX` (or `ENVDIR=...`);
 `CORES` is the core set for tests and fuzzing. Do not run the benchmarks while a fuzz campaign runs.
 
-## Limits
+## 5. How to Contribute and Report Issues
+
+Open issues and pull requests at https://github.com/dangnguyenducanh/bytecode-interpreter. Before opening a pull
+request, run the checks the repo already uses:
+
+```
+make check                 # golden suite on ref, tarn, tarn-tw; C unit tests; pytest; GC bound; differential smoke
+make test-asan-stress      # ASan+UBSan builds with --gc-stress on the golden suite
+make test-variants         # all 8 toggle combinations, also under ASan+UBSan
+```
+
+A change that alters behaviour needs a golden program under `tests/golden/` whose `.out` agrees with the Python
+reference (`make bless` rewrites them from the reference; review the diff). Do not run the benchmarks while a fuzz
+campaign runs.
+
+## 6. Conclusion and License
+
+Tarn shows what a bytecode VM buys over a fair tree-walker (about 1.4x, with a regression on tight loops), and that a
+small interpreter can be checked end to end: two reference implementations that must agree byte for byte, a
+collector tested under allocation stress, and fuzzing with a measured reach. The limits below are part of the result.
 
 - **One core of a shared host.** The timing host ran at load average 27-46 from other users. Pinned medians of 7
   interleaved runs are stable to a few percent on most benchmarks, but `sieve` and `bintrees` have 10-15 % min-max
@@ -304,25 +381,9 @@ tools/run_all_bench.sh     # every timing CSV, summary.md and both plots; about 
   `results/fuzz/coverage.txt`, and no fuzz run covers the golden suite's end-to-end behaviour (that is the
   differential test's job).
 
-## Claims I can stand behind
+Next steps I named but did not build: fused compare-and-jump, increment-and-loop and `SETL_POP` instructions to fix
+the `loops` regression, and a grammar-aware generator for the fuzzers (`tools/gen_prog.py` already is one for the
+differential tests). Dropped: a register VM, tail calls and a JIT.
 
-> Built a bytecode interpreter for my own scripting language in C (lexer, Pratt parser, single-pass compiler,
-> stack VM with closures, mark-and-sweep GC): 1.4x faster than my C tree-walking version on fib, loops, strbuild, methods and bintrees (geometric mean; 0.8x on loops), faster than CPython 3.11 on 5 of 7 benchmarks, 284 golden programs, 406,162 unit-test checks and
-> 38,498 random differential programs against a Python oracle (0 mismatches), and 7 CPU-hours of libFuzzer on the parser and the VM (249 million executions) with no crashes.
-
-## Layout
-
-```
-LANGUAGE.md  docs/ERRORS.md  SPEC.md  DESIGN.md  PERF_LOG.md  PROGRESS.md
-src/         lexer, Pratt compiler + emitter, chunk, VM, objects, GC, builtins, disassembler
-src/tw/      the C tree-walker (tarn-tw)
-ref/         the Python reference interpreter and its pytest suite
-tests/       golden programs (tests/golden/*), regression tests, C unit tests (tests/c)
-fuzz/        libFuzzer harnesses, dictionary, seeds, runner script
-bench/       the seven benchmarks in Tarn, Lua and Python, bench/sizes.json
-tools/       golden runner, program generator, differential tester, benchmark runner, profiler, report scripts
-results/     every measured number (CSV, text, plots), results/fuzz/ for the fuzz logs
-examples/    the language tour
-```
-
-Licence: MIT (`LICENSE`).
+Licence: MIT, see `LICENSE`. The benchmark comparisons use CPython and Lua, which keep their own licences; neither is
+redistributed in this repository.
