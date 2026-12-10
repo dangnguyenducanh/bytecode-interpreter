@@ -173,6 +173,19 @@ static void test_numbers(void) {
   fmt_num(NAN, b); CHECK(strcmp(b, "nan") == 0);
   fmt_num(-INFINITY, b); CHECK(strcmp(b, "-inf") == 0);
   fmt_num(0.1 + 0.2, b); CHECK(strcmp(b, "0.30000000000000004") == 0);
+  /* the hand-written integer path must print exactly what "%.0f" prints */
+  uint64_t r = 0x2545F4914F6CDD1Dull;
+  for (int k = -3000; k < 200000; k++) {
+    r ^= r << 13, r ^= r >> 7, r ^= r << 17;
+    double x = k < 3000 ? (double)k : (double)(int64_t)(r % 2000000000000000ull) - 1000000000000000.0;
+    if (x >= 1e15 || x <= -1e15 || x == 0) continue;
+    char want[32];
+    snprintf(want, sizeof want, "%.0f", x);
+    fmt_num(x, b);
+    CHECK(strcmp(b, want) == 0);
+  }
+  fmt_num(999999999999999.0, b); CHECK(strcmp(b, "999999999999999") == 0);
+  fmt_num(-999999999999999.0, b); CHECK(strcmp(b, "-999999999999999") == 0);
   CHECK(values_equal(NUM_VAL(1), NUM_VAL(1)));
   CHECK(!values_equal(NUM_VAL(NAN), NUM_VAL(NAN)));
   CHECK(!values_equal(NIL_VAL, BOOL_VAL(false)));

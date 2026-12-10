@@ -57,7 +57,20 @@ int fmt_num(double x, char* buf) {
   if (x == -INFINITY) return snprintf(buf, 32, "-inf");
   if (x == floor(x) && fabs(x) < 1e15) {
     if (x == 0) return snprintf(buf, 32, "0"); /* also -0 */
-    return snprintf(buf, 32, "%.0f", x);
+    /* an integral double below 1e15 prints as its integer value; digits by hand, because snprintf's
+     * floating-point path is 26 % of the instructions of `str(i % 100)` in the profile of `strbuild` */
+    int64_t v = (int64_t)x;
+    char tmp[24];
+    int n = 0, len = 0;
+    uint64_t u = v < 0 ? (uint64_t)0 - (uint64_t)v : (uint64_t)v;
+    while (u) {
+      tmp[n++] = (char)('0' + u % 10);
+      u /= 10;
+    }
+    if (v < 0) buf[len++] = '-';
+    while (n) buf[len++] = tmp[--n];
+    buf[len] = '\0';
+    return len;
   }
   for (int p = 1; p <= 17; p++) {
     int n = snprintf(buf, 32, "%.*g", p, x);

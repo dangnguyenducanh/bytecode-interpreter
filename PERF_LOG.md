@@ -118,3 +118,14 @@ everything else (fractions, large values) falls back to `fmod`. Callers have alr
 `tests/c/unit.c` (`test_fmod`) compares it with `fmod` bit for bit on 400 special pairs and 200 000 pseudo-random pairs (negative, fractional, near 2^53, huge).
 
 **Result and verdict.** See the table "Extra optimizations" below.
+
+### 5. Digits by hand for integral numbers in `fmt_num`
+
+**Hypothesis (before measuring).** `str(i % 100)` in `strbuild` part (b) prints a small integer through `snprintf("%.0f")`; callgrind puts `__printf_fp_l`, `vfprintf` and `hack_digit` at 26.5 % of the
+instructions of the whole benchmark (part (b) runs 7 million times at `full` size). Printing the digits of an `int64_t` by hand cannot be slower than the generic floating-point printer. I expect
+`strbuild` to drop by 15-25 %; nothing else prints numbers in a loop.
+
+**Change.** `fmt_num` (`src/value.c`): the integral case below 1e15 converts to `int64_t` and writes the decimal digits directly (the output is defined as "the integer", so it is identical to `%.0f` there).
+`tests/c/unit.c` compares it with `snprintf("%.0f")` on 200 000 integers (small, large, negative); `make fmt-c` still gives the md5 of the Python side on 10^6 doubles.
+
+**Result and verdict.** See the table "Extra optimizations" below.
