@@ -17,7 +17,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from impls import ROOT  # noqa: E402
 
-LLVM = os.path.expanduser("~/miniconda3/envs/swecy/bin")
+LLVM = os.path.join(os.environ.get("ENVDIR") or sys.prefix, "bin")
 PROF = os.path.join(ROOT, "build", "cov", "prof")
 TARN = os.path.join(ROOT, "build/cov/tarn")
 UNIT = os.path.join(ROOT, "build/cov/unit")

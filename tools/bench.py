@@ -33,7 +33,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from impls import ROOT  # noqa: E402
 
-ENV = os.path.expanduser("~/miniconda3/envs/swecy")
+ENV = os.environ.get("ENVDIR") or sys.prefix  # the conda env that holds python, lua and clang
 PYBIN = os.path.join(ENV, "bin", "python")
 LUABIN = os.path.join(ENV, "bin", "lua")
 BENCHES = ["fib", "loops", "strbuild", "methods", "bintrees", "sieve", "closures"]
@@ -127,8 +127,8 @@ def env_report():
         "cpu: %s (%d logical cpus on the host; timing runs are pinned to one core)" % (cpu, os.cpu_count()),
         "kernel: %s" % platform.release(),
         "clang: %s" % sh("%s/bin/clang --version | head -1" % ENV),
-        "cpython: %s (%s)" % (sh("%s -c 'import sys; print(sys.version)'" % PYBIN), PYBIN),
-        "lua: %s (%s)" % (sh("%s -v" % LUABIN), LUABIN),
+        "cpython: %s (%s)" % (sh("%s -c 'import sys; print(sys.version)'" % PYBIN), "<env>/bin/python"),
+        "lua: %s (%s)" % (sh("%s -v" % LUABIN), "<env>/bin/lua"),
         "lua build flags (as far as readable from the binary): %s" % sh("strings -a %s | grep -m3 -E '^-O[0-3]|DLUA_|std=' | tr '\\n' ' '" % LUABIN),
         "tarn flags: -std=gnu11 -O2 -DNDEBUG (plus -DTARN_COMPUTED_GOTO/-DTARN_NANBOX/-DTARN_INLINE_CACHE per variant, see Makefile)",
         "git: %s" % sh("cd %s && git rev-parse --short HEAD" % ROOT),

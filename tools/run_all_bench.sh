@@ -6,7 +6,7 @@
 set -e
 cd "$(dirname "$0")/.."
 export PYTHONNOUSERSITE=1 LC_ALL=C
-PY=${PY:-$HOME/miniconda3/envs/swecy/bin/python}
+PY=${PY:-${ENVDIR:-$CONDA_PREFIX}/bin/python}
 $PY tools/bench.py --env
 $PY tools/bench.py --size full --impls ablation --runs 7 --out results/ablation_full
 $PY tools/bench.py --size full --impls tarn-tw,tarn-base,tarn,cpython,lua --runs 7 --out results/bench_full

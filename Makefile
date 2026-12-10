@@ -10,13 +10,15 @@
 #   make fuzz-build        libFuzzer harnesses (build/fuzz/)
 #   make gen-report        coverage table of the random program generator
 #   make ref-sanity        time of fib(22) on the reference interpreter, written to results/ref_sanity.txt
-PY     ?= $(HOME)/miniconda3/envs/swecy/bin/python
-LLVM   ?= $(HOME)/miniconda3/envs/swecy/bin
+ENVDIR ?= $(or $(CONDA_PREFIX),$(HOME)/miniconda3/envs/tarn)
+PY     ?= $(ENVDIR)/bin/python
+LLVM   ?= $(ENVDIR)/bin
 CC     := $(LLVM)/clang
 CORES  ?= 3,4
 JOBS   ?= 2
 RUN     = taskset -c $(CORES)
 export PYTHONNOUSERSITE = 1
+export ENVDIR
 
 WARN    = -std=gnu11 -Wall -Wextra -Wno-unused-parameter
 SRC     = $(filter-out src/main.c,$(wildcard src/*.c))
@@ -58,7 +60,7 @@ LDFLAGS_asan_all = $(LDFLAGS_asan)
 LDFLAGS_cov    = -fprofile-instr-generate
 
 .PHONY: help all all-variants test-variants test test-golden test-pytest test-c test-asan-stress check bless gen-report \
-        ref-sanity difftest-smoke fmt-selfcheck fmt-c cov fuzz-build gc-check clean
+        ref-sanity difftest-smoke fmt-selfcheck fmt-c cov fuzz-build fuzz-cov-build gc-check clean
 
 all: build/release/tarn build/release/tarn-tw
 
@@ -149,3 +151,11 @@ FUZZ_CFLAGS = -O1 -g -fsanitize=fuzzer,address,undefined,float-cast-overflow -fn
 build/fuzz/%: fuzz/%.c $(SRC) $(wildcard src/*.h)
 	@mkdir -p build/fuzz
 	$(CC) $(WARN) $(FUZZ_CFLAGS) fuzz/$*.c $(SRC) -o $@ -lm
+
+# The same harnesses without sanitizers but with coverage counters, to replay a corpus and ask which lines of src/ it reaches
+# (tools/fuzz_report.py --coverage).
+build/fuzzcov/%: fuzz/%.c $(SRC) $(wildcard src/*.h)
+	@mkdir -p build/fuzzcov
+	$(CC) $(WARN) -O0 -g -fsanitize=fuzzer -fprofile-instr-generate -fcoverage-mapping -DTARN_STEP_LIMIT=1 -Isrc fuzz/$*.c $(SRC) -o $@ -lm
+
+fuzz-cov-build: build/fuzzcov/fuzz_compile build/fuzzcov/fuzz_vm

@@ -1,0 +1,3 @@
+runtime error: division by zero
+  [line 45] in boom()
+  [line 46] in <script>

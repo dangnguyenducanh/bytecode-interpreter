@@ -1,0 +1,46 @@
+# A short tour of Tarn. Run: build/release/tarn examples/tour.tarn
+
+# closures capture variables by reference; every loop iteration has its own variable
+fn make_counter() {
+  let n = 0;
+  return fn() { n = n + 1; return n; };
+}
+let c = make_counter();
+c(); c();
+print("counter:", c());                     # counter: 3
+
+let fs = [];
+for i in 0..3 { push(fs, fn() { return i; }); }
+print(fs[0](), fs[1](), fs[2]());           # 0 1 2
+
+# records have fixed fields and methods, no inheritance
+rec Vec(x, y) {
+  fn add(self, o) { return Vec(self.x + o.x, self.y + o.y); }
+  fn len2(self) { return self.x * self.x + self.y * self.y; }
+}
+let v = Vec(1, 2).add(Vec(3, 4));
+print(v, v.len2());                         # Vec(4, 6) 52
+
+# match is the feature I added on top of the usual core
+fn describe(x) {
+  match x {
+    [] => { return "empty list"; }
+    [a] => { return "one element: " + str(a); }
+    [a, ..rest] if a == 0 => { return "starts with zero, " + str(len(rest)) + " more"; }
+    Vec(0, y) => { return "vector on the y axis at " + str(y); }
+    Vec(a, b) => { return "vector " + str(a) + "," + str(b); }
+    3 => { return "the number three"; }
+    _ => { return "something else"; }
+  }
+}
+print(describe([]));
+print(describe([7]));
+print(describe([0, 5, 6]));
+print(describe(Vec(0, 9)));
+print(describe(Vec(2, 3)));
+print(describe(3));
+print(describe("x"));
+
+# runtime errors carry a stack trace and exit code 70
+fn boom(n) { return n / 0; }
+boom(1);
