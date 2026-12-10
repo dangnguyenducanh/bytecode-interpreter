@@ -50,6 +50,13 @@ void* reallocate(void* p, size_t old_size, size_t new_size) {
   }
   void* r = realloc(p, new_size);
   if (r == NULL) oom();
+#if TARN_NANBOX
+  /* NaN-boxed values keep pointers in 48 bits (value.h); stop on a machine that hands out more */
+  if ((uintptr_t)r >> 48) {
+    fputs("tarn: pointer does not fit in 48 bits, build with TARN_NANBOX=0\n", stderr);
+    abort();
+  }
+#endif
   return r;
 }
 

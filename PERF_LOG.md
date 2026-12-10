@@ -50,3 +50,27 @@ Reading: the baseline is already as fast as CPython or faster on call- and alloc
 ## Entries
 
 Each of the three toggles lives in its own commit and is a compile-time switch in `src/config.h`; `make` builds the 8 ablation variants into `build/NAME/`.
+
+### 2. NaN-boxing (`TARN_NANBOX=1`)
+
+**Hypothesis (written before measuring).** A baseline value is 16 bytes (4-byte tag, padding, 8-byte payload); every `GETL`, `PUSH` and `POP` moves two words
+and every list slot, instance field, global and stack slot costs twice the cache footprint. A NaN-boxed value is one `uint64_t` (doubles stored as themselves,
+tags and pointers in the unused NaN payload, as in SpiderMonkey and JavaScriptCore; Crafting Interpreters ch. 30). I expect 8-20 % on the stack-heavy numeric
+benchmarks (`fib`, `loops`, `closures`), a larger gain on `sieve` (a 15M-element list is 240 MB with 16-byte values, 120 MB boxed, and the loop is
+memory-bound) and on `bintrees` (instances shrink from 24+8+8+2x16 = 72 to 56 bytes, so `malloc` rounds 80 to 64). The type checks become mask-and-compare
+instead of a tag load, which should cost nothing measurable. I expect no regression anywhere; `values_equal` gets one more branch for numbers.
+
+**Evidence.** `GETL` is 22-35 % of the executed opcodes in every benchmark (`results/profile/opcodes_*.txt`), `sieve` executes 19 M opcodes on a 300 k list,
+and the callgrind profile of `bintrees` shows `malloc`/`free` plus `new_instance` at about 17 % of the instructions.
+
+**Change.** `src/value.h` has both representations behind `TARN_NANBOX`; nothing else in the runtime touches a field of `Value`
+(`builtins.c` and `object.c` switched from `v.type` to `value_type(v)`). `QNAN = 0x7ffc000000000000`, nil/false/true/undefined are `QNAN | 1..4`, an object is
+`SIGN_BIT | QNAN | pointer`. `NUM_VAL` copies bits with `memcpy` (no aliasing problem, one `movq`). `values_equal` compares numbers as doubles (`nan != nan`, `0 == -0`)
+and everything else as bits. `reallocate()` aborts if a pointer does not fit in 48 bits. A NaN produced by arithmetic is the default NaN (`0x7ff8...` or `0xfff8...`,
+bit 50 clear), which is never mistaken for a tag; Tarn has no way to make a NaN with a payload (checked in `tests/c/unit.c`, `test_values`, on 0/0, inf-inf, inf*0,
+fmod(inf, x), sqrt(-1) and their negations).
+
+**Tests.** 2756 unit checks pass on `nanbox` and on the ASan+UBSan build with and without `--stress`; the golden suite passes 279/279 on `build/nanbox` and under
+ASan+UBSan with `--gc-stress` (`build/asan_nanbox`).
+
+**Result and verdict.** Filled in from the ablation series, see "Ablation" below.

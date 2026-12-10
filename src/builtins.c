@@ -168,7 +168,7 @@ static bool n_type_of(int argc, Value* args, Value* result) {
   (void)argc;
   Value v = args[0];
   const char* name = "nil";
-  switch (v.type) {
+  switch (value_type(v)) {
     case VAL_NIL:
     case VAL_UNDEF: name = "nil"; break;
     case VAL_BOOL: name = "bool"; break;

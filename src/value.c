@@ -34,6 +34,11 @@ void value_array_free(ValueArray* a) {
 }
 
 bool values_equal(Value a, Value b) {
+#if TARN_NANBOX
+  /* numbers compare as doubles (nan != nan, 0 == -0); everything else is a bit-for-bit tag or pointer compare */
+  if (IS_NUM(a) && IS_NUM(b)) return AS_NUM(a) == AS_NUM(b);
+  return a == b;
+#else
   if (a.type != b.type) return false;
   switch (a.type) {
     case VAL_NIL: return true;
@@ -43,6 +48,7 @@ bool values_equal(Value a, Value b) {
     case VAL_UNDEF: return true;
   }
   return false;
+#endif
 }
 
 int fmt_num(double x, char* buf) {

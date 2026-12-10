@@ -1,8 +1,9 @@
 /* value.h: the runtime Value and number formatting.
  *
- * Baseline representation (SPEC D13): a 16-byte tagged struct. All code goes
- * through the IS_/AS_/..._VAL macros so that the NaN-boxed variant of Step 3
- * only has to replace this file's representation.
+ * Two representations (SPEC D13), chosen at compile time by TARN_NANBOX: a
+ * 16-byte tagged struct (baseline) or a NaN-boxed uint64_t. All code goes
+ * through the IS_/AS_/..._VAL macros and value_type(), never through fields,
+ * so this file is the only place that knows which one is in use.
  * Invariants: VAL_UNDEF exists only in global slots (a global that was never
  * defined); it never reaches the value stack. Strings are interned, so
  * values_equal on two string objects is a pointer compare.
@@ -13,11 +14,65 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
+
+#include "config.h"
 
 typedef struct Obj Obj;
 
 typedef enum { VAL_NIL, VAL_BOOL, VAL_NUM, VAL_OBJ, VAL_UNDEF } ValueType;
 
+#if TARN_NANBOX
+/* NaN-boxed (SPEC 5.8, TARN_NANBOX=1): a Value is one uint64_t. Every double that is not a quiet NaN
+ * with bits 50-51 set is stored as itself; the hardware's NaNs (0x7ff8..., 0xfff8...) have bit 50
+ * clear, and Tarn can never create a payload NaN, so QNAN is free for tags: nil/false/true/undef
+ * are QNAN|1..4 and an object is SIGN_BIT|QNAN|pointer (user-space pointers fit in 48 bits, which
+ * reallocate() checks on every allocation). */
+typedef uint64_t Value;
+
+#define SIGN_BIT ((uint64_t)0x8000000000000000)
+#define QNAN ((uint64_t)0x7ffc000000000000)
+#define TAG_NIL 1
+#define TAG_FALSE 2
+#define TAG_TRUE 3
+#define TAG_UNDEF 4
+
+#define NIL_VAL ((Value)(QNAN | TAG_NIL))
+#define UNDEF_VAL ((Value)(QNAN | TAG_UNDEF))
+#define FALSE_VAL ((Value)(QNAN | TAG_FALSE))
+#define TRUE_VAL ((Value)(QNAN | TAG_TRUE))
+#define BOOL_VAL(b) ((b) ? TRUE_VAL : FALSE_VAL)
+#define NUM_VAL(n) num_to_value(n)
+#define OBJ_VAL(o) ((Value)(SIGN_BIT | QNAN | (uint64_t)(uintptr_t)(o)))
+
+#define IS_NIL(v) ((v) == NIL_VAL)
+#define IS_BOOL(v) (((v) | 1) == TRUE_VAL)
+#define IS_NUM(v) (((v) & QNAN) != QNAN)
+#define IS_OBJ(v) (((v) & (QNAN | SIGN_BIT)) == (QNAN | SIGN_BIT))
+#define IS_UNDEF(v) ((v) == UNDEF_VAL)
+#define AS_BOOL(v) ((v) == TRUE_VAL)
+#define AS_NUM(v) value_to_num(v)
+#define AS_OBJ(v) ((Obj*)(uintptr_t)((v) & ~(SIGN_BIT | QNAN)))
+
+static inline Value num_to_value(double d) {
+  Value v;
+  memcpy(&v, &d, sizeof v);
+  return v;
+}
+static inline double value_to_num(Value v) {
+  double d;
+  memcpy(&d, &v, sizeof d);
+  return d;
+}
+static inline ValueType value_type(Value v) {
+  if (IS_NUM(v)) return VAL_NUM;
+  if (IS_OBJ(v)) return VAL_OBJ;
+  if (IS_NIL(v)) return VAL_NIL;
+  if (IS_BOOL(v)) return VAL_BOOL;
+  return VAL_UNDEF;
+}
+#else
+/* Baseline (SPEC D13): a 16-byte tagged struct. */
 typedef struct {
   ValueType type;
   union {
@@ -41,6 +96,9 @@ typedef struct {
 #define AS_BOOL(v) ((v).as.boolean)
 #define AS_NUM(v) ((v).as.number)
 #define AS_OBJ(v) ((v).as.obj)
+
+static inline ValueType value_type(Value v) { return v.type; }
+#endif
 
 /* Only nil and false are falsy (SPEC 3.3). */
 #define IS_FALSY(v) (IS_NIL(v) || (IS_BOOL(v) && !AS_BOOL(v)))

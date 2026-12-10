@@ -180,6 +180,41 @@ static void test_numbers(void) {
   CHECK(IS_FALSY(NIL_VAL) && IS_FALSY(BOOL_VAL(false)) && !IS_FALSY(NUM_VAL(0)));
 }
 
+/* Value round trips; the interesting cases are the ones a NaN-boxed uint64_t could confuse: the
+ * hardware NaNs, infinities, -0, denormals, the largest finite double and pointers (TARN_NANBOX=1). */
+static void test_values(void) {
+  begin();
+  double nums[] = {0.0, -0.0, 1.0, -1.0, 0.1, 1e308, -1e308, 5e-324, 2.2250738585072014e-308, INFINITY, -INFINITY,
+                   9007199254740993.0, 123456.789};
+  for (size_t i = 0; i < sizeof nums / sizeof nums[0]; i++) {
+    Value v = NUM_VAL(nums[i]);
+    CHECK(IS_NUM(v) && !IS_OBJ(v) && !IS_NIL(v) && !IS_BOOL(v) && !IS_UNDEF(v));
+    CHECK(memcmp(&(double){AS_NUM(v)}, &nums[i], sizeof(double)) == 0);
+    CHECK(value_type(v) == VAL_NUM);
+  }
+  volatile double zero = 0.0, inf = INFINITY;
+  double nans[] = {zero / zero, -(zero / zero), inf - inf, inf * zero, fmod(inf, 3.0), sqrt(-1.0), NAN, -NAN};
+  for (size_t i = 0; i < sizeof nans / sizeof nans[0]; i++) {
+    Value v = NUM_VAL(nans[i]);
+    CHECK(IS_NUM(v) && !IS_OBJ(v) && !IS_NIL(v) && !IS_BOOL(v) && !IS_UNDEF(v));
+    CHECK(AS_NUM(v) != AS_NUM(v));
+  }
+  CHECK(IS_NIL(NIL_VAL) && !IS_NUM(NIL_VAL) && !IS_BOOL(NIL_VAL) && value_type(NIL_VAL) == VAL_NIL);
+  CHECK(IS_BOOL(BOOL_VAL(true)) && IS_BOOL(BOOL_VAL(false)) && AS_BOOL(BOOL_VAL(true)) && !AS_BOOL(BOOL_VAL(false)));
+  CHECK(!IS_NUM(BOOL_VAL(true)) && !IS_OBJ(BOOL_VAL(false)) && !IS_NIL(BOOL_VAL(false)));
+  CHECK(IS_UNDEF(UNDEF_VAL) && value_type(UNDEF_VAL) == VAL_UNDEF && !IS_NIL(UNDEF_VAL));
+  CHECK(values_equal(BOOL_VAL(true), BOOL_VAL(true)) && !values_equal(BOOL_VAL(true), BOOL_VAL(false)));
+  CHECK(values_equal(NUM_VAL(0.0), NUM_VAL(-0.0)));
+  CHECK(!values_equal(NUM_VAL(1), BOOL_VAL(true)) && !values_equal(NIL_VAL, NUM_VAL(0)));
+  ObjString* s = copy_string("abc", 3);
+  vm_push(OBJ_VAL(s));
+  Value sv = OBJ_VAL(s);
+  CHECK(IS_OBJ(sv) && !IS_NUM(sv) && !IS_NIL(sv) && !IS_BOOL(sv) && AS_OBJ(sv) == (Obj*)s && value_type(sv) == VAL_OBJ);
+  CHECK(values_equal(sv, OBJ_VAL(copy_string("abc", 3))));
+  vm_pop();
+  end();
+}
+
 static void test_lexer(void) {
   const char* src = "let x = 0..10; # c\n\"a\\n\" 1.5e3 != =>";
   Lexer lx;
@@ -377,6 +412,7 @@ int main(int argc, char** argv) {
   test_intern();
   test_chunk();
   test_numbers();
+  test_values();
   test_lexer();
   test_gc_random_graphs();
   test_gc_weak_strings();

@@ -239,7 +239,7 @@ void display_value(Buf* b, Value v, int depth) {
     vm.display_overflow = true;
     return;
   }
-  switch (v.type) {
+  switch (value_type(v)) {
     case VAL_NIL: put_str(b, "nil"); return;
     case VAL_BOOL: put_str(b, AS_BOOL(v) ? "true" : "false"); return;
     case VAL_NUM: buf_put(b, tmp, (size_t)fmt_num(AS_NUM(v), tmp)); return;
