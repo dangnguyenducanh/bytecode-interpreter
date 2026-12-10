@@ -1,0 +1,7 @@
+# loops: nested counted loops, N = @N@ (N*N iterations of arithmetic on locals)
+fn run(n) {
+  let s = 0;
+  for i in 0..n { for j in 0..n { s = s + (i * j) % 7; } }
+  return s;
+}
+print(run(@N@));

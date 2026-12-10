@@ -1,0 +1,12 @@
+# strbuild: (a) s = s + "x" N times, (b) push N small strings to a list and join them
+fn build_concat(n) {
+  let s = "";
+  for i in 0..n { s = s + "x"; }
+  return len(s);
+}
+fn build_join(n) {
+  let xs = [];
+  for i in 0..n { push(xs, str(i % 100)); }
+  return len(join(xs, ","));
+}
+print(build_concat(@N_CONCAT@), build_join(@N_JOIN@));

@@ -1,6 +1,6 @@
 """Command lines of the implementations the tools can run.
 
-Names: ref (Python tree-walker, the oracle), tarn (C release VM), tarn-asan
+Names (also `tarn@VARIANT` and `tarn@VARIANT:stress` for any build/VARIANT/tarn): ref (Python tree-walker, the oracle), tarn (C release VM), tarn-asan
 (C VM under ASan+UBSan), tarn-asan-stress (same with --gc-stress), tarn-tw (C
 tree-walker). Paths are relative to the repo root; the C binaries come from
 the Makefile (see `make help`).
@@ -23,9 +23,20 @@ IMPLS = {
 }
 
 
+def spec_of(name):
+    """IMPLS[name], or for `tarn@VARIANT[:stress]` the binary build/VARIANT/tarn (ablation and sanitizer variants)."""
+    if name in IMPLS:
+        return IMPLS[name]
+    if name.startswith("tarn@"):
+        variant, _, mode = name[5:].partition(":")
+        argv = [os.path.join(ROOT, "build", variant, "tarn")] + (["--gc-stress"] if mode == "stress" else [])
+        return {"argv": argv, "env": {}, "timeout": 60 if "asan" in variant else 10}
+    raise KeyError(name)
+
+
 def command(name, path):
     """(argv, env) to run program file `path` with implementation `name`."""
-    spec = IMPLS[name]
+    spec = spec_of(name)
     env = dict(os.environ)
     env.update(spec["env"])
     return spec["argv"] + [path], env, spec["timeout"]

@@ -1,0 +1,3 @@
+# fib: naive recursive fibonacci, N = @N@ (pure call overhead)
+fn fib(n) { if n < 2 { return n; } return fib(n - 1) + fib(n - 2); }
+print(fib(@N@));

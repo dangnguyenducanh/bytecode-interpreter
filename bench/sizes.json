@@ -1,0 +1,78 @@
+{
+ "_comment": "Parameters substituted for @KEY@ in bench/{tarn,lua,py}/NAME.*. full: the faster of Lua and CPython takes >= 0.5 s (SPEC 9.1). small: the Python reference interpreter finishes in <= 30 s. profile: tiny sizes for callgrind and the opcode histogram (about 50x slowdown).",
+ "full": {
+  "fib": {
+   "N": 37
+  },
+  "loops": {
+   "N": 9000
+  },
+  "strbuild": {
+   "N_CONCAT": 30000,
+   "N_JOIN": 7000000
+  },
+  "methods": {
+   "N": 5000000
+  },
+  "bintrees": {
+   "MAXD": 16
+  },
+  "sieve": {
+   "N": 15000000
+  },
+  "closures": {
+   "N1": 25000000,
+   "N2": 2500000
+  }
+ },
+ "small": {
+  "fib": {
+   "N": 30
+  },
+  "loops": {
+   "N": 1500
+  },
+  "strbuild": {
+   "N_CONCAT": 6000,
+   "N_JOIN": 1500000
+  },
+  "methods": {
+   "N": 500000
+  },
+  "bintrees": {
+   "MAXD": 14
+  },
+  "sieve": {
+   "N": 3000000
+  },
+  "closures": {
+   "N1": 3000000,
+   "N2": 300000
+  }
+ },
+ "profile": {
+  "fib": {
+   "N": 24
+  },
+  "loops": {
+   "N": 300
+  },
+  "strbuild": {
+   "N_CONCAT": 8000,
+   "N_JOIN": 100000
+  },
+  "methods": {
+   "N": 60000
+  },
+  "bintrees": {
+   "MAXD": 10
+  },
+  "sieve": {
+   "N": 300000
+  },
+  "closures": {
+   "N1": 200000,
+   "N2": 20000
+  }
+ }
+}

@@ -1,0 +1,18 @@
+# methods: method calls on a small record type (3 calls and 2 allocations per iteration), N = @N@
+rec Vec(x, y) {
+  fn add(self, o) { return Vec(self.x + o.x, self.y + o.y); }
+  fn dot(self, o) { return self.x * o.x + self.y * o.y; }
+  fn scale(self, k) { return Vec(self.x * k, self.y * k); }
+}
+fn run(n) {
+  let a = Vec(1, 2);
+  let b = Vec(3, 4);
+  let s = 0;
+  for i in 0..n {
+    let c = a.add(b);
+    let d = c.scale(2);
+    s = (s + d.dot(a) + i) % 1000003;
+  }
+  return s;
+}
+print(run(@N@));

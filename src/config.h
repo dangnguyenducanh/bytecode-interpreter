@@ -7,6 +7,12 @@
  * Build switches (set with -D on the command line, see the Makefile):
  *   TARN_STEP_LIMIT=1  count instructions and stop at vm.max_steps (fuzzing)
  *   TARN_TRACE=1       --trace prints every instruction with the stack
+ *   TARN_STATS=1       count executed opcodes and opcode pairs (printed by --stats)
+ * Optimizations (SPEC D13, PERF_LOG.md), each a compile-time toggle so that the
+ * baseline stays reproducible and the 2^3 ablation can be built:
+ *   TARN_COMPUTED_GOTO=1  threaded dispatch (`goto *table[op]`) instead of one switch
+ *   TARN_NANBOX=1         Value is a NaN-boxed uint64_t instead of a 16-byte tagged struct
+ *   TARN_INLINE_CACHE=1   per-site cache {shape_id, field slot or method} for GETF/SETF/INVOKE
  */
 #ifndef TARN_CONFIG_H
 #define TARN_CONFIG_H
@@ -25,6 +31,18 @@
 #define GC_HEAP_GROW 2
 #define GC_FIRST_THRESHOLD (1024 * 1024)
 
+#ifndef TARN_COMPUTED_GOTO
+#define TARN_COMPUTED_GOTO 0
+#endif
+#ifndef TARN_NANBOX
+#define TARN_NANBOX 0
+#endif
+#ifndef TARN_INLINE_CACHE
+#define TARN_INLINE_CACHE 0
+#endif
+#ifndef TARN_STATS
+#define TARN_STATS 0
+#endif
 #ifndef TARN_STEP_LIMIT
 #define TARN_STEP_LIMIT 0
 #endif

@@ -1,0 +1,31 @@
+# closures, size profile; build/stats/tarn --stats (baseline VM, opcode counts)
+gc: 0 collections, 0 bytes freed, 0.000 ms; heap now 6672 bytes, peak 6672, next gc at 1048576
+opcodes executed: 7700229
+  op   GETL               1720064   22.3%
+  op   POP                 860028   11.2%
+  op   CONST               840017   10.9%
+  op   ADD                 840009   10.9%
+  op   GETU                760000    9.9%
+  op   CALL                580012    7.5%
+  op   RET                 580012    7.5%
+  op   SETL                440018    5.7%
+  op   LT                  220012    2.9%
+  op   JMPF_POP            220012    2.9%
+  op   LOOP                220009    2.9%
+  op   MOD                 220000    2.9%
+  op   SETU                200000    2.6%
+  op   CLOSURE                 14    0.0%
+  pair GETL          GETL                680021    8.8%
+  pair CONST         ADD                 620009    8.1%
+  pair SETL          POP                 440018    5.7%
+  pair GETL          CONST               420010    5.5%
+  pair GETL          CALL                400009    5.2%
+  pair CALL          GETU                380000    4.9%
+  pair GETL          LT                  220012    2.9%
+  pair LT            JMPF_POP            220012    2.9%
+  pair POP           POP                 220009    2.9%
+  pair POP           GETL                220009    2.9%
+  pair POP           LOOP                220009    2.9%
+  pair ADD           SETL                220009    2.9%
+  pair LOOP          GETL                220009    2.9%
+  pair JMPF_POP      GETL                220009    2.9%

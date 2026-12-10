@@ -93,7 +93,7 @@ def bless(path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("impls", nargs="+", choices=sorted(IMPLS))
+    ap.add_argument("impls", nargs="+")
     ap.add_argument("--filter", default="", help="only tests whose path contains this text")
     ap.add_argument("--jobs", type=int, default=2, help="parallel workers (default 2)")
     ap.add_argument("--bless", action="store_true", help="write expected files from ref")

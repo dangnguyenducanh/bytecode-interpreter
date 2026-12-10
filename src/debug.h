@@ -11,4 +11,7 @@ void disassemble_function(ObjFunction* f, FILE* out);
 /* Print the instruction at `offset`; returns the offset of the next one. */
 int disassemble_instruction(Chunk* c, int offset, FILE* out);
 
+/* Mnemonic of an opcode ("?" if out of range). */
+const char* opcode_name(int op);
+
 #endif

@@ -68,6 +68,12 @@ typedef struct {
   FILE* errout;
   jmp_buf* oom_jmp; /* if set, an out-of-memory condition longjmps here */
 
+#if TARN_STATS
+  uint64_t op_count[OP_COUNT];
+  uint64_t pair_count[OP_COUNT][OP_COUNT]; /* [previous][current] opcode (TARN_STATS builds only) */
+  int prev_op;
+#endif
+
   Buf dbuf; /* scratch buffer for the display form */
   size_t display_limit; /* the display form of one value may not exceed this many bytes (C-only limit) */
   bool display_overflow;

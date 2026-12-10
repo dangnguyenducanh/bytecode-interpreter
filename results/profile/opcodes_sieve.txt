@@ -1,0 +1,31 @@
+# sieve, size profile; build/stats/tarn --stats (baseline VM, opcode counts)
+gc: 2 collections, 0 bytes freed, 0.164 ms; heap now 8392133 bytes, peak 8392133, next gc at 8395658
+opcodes executed: 19156864
+  op   GETL               6976607   36.4%
+  op   POP                2742285   14.3%
+  op   JMPF_POP           1509014    7.9%
+  op   SETL               1234363    6.4%
+  op   ADD                1234363    6.4%
+  op   LT                 1208470    6.3%
+  op   LOOP               1208366    6.3%
+  op   CONST               626546    3.3%
+  op   FALSE               607822    3.2%
+  op   INDEX_SET           607822    3.2%
+  op   INDEX               300544    1.6%
+  op   GETG                300002    1.6%
+  op   CALL                300002    1.6%
+  op   TRUE                300000    1.6%
+  pair GETL          GETL               3024757   15.8%
+  pair JMPF_POP      GETL               1234909    6.4%
+  pair SETL          POP                1234363    6.4%
+  pair ADD           SETL               1234363    6.4%
+  pair GETL          LT                 1208470    6.3%
+  pair LT            JMPF_POP           1208470    6.3%
+  pair POP           LOOP               1208366    6.3%
+  pair LOOP          GETL               1208366    6.3%
+  pair POP           GETL               1207921    6.3%
+  pair CONST         ADD                 626541    3.3%
+  pair GETL          CONST               626541    3.3%
+  pair FALSE         INDEX_SET           607822    3.2%
+  pair GETL          FALSE               607822    3.2%
+  pair GETL          ADD                 607822    3.2%

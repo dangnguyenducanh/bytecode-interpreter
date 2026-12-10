@@ -1,0 +1,17 @@
+# sieve: sieve of Eratosthenes on a list of N booleans, N = @N@ (list index get and set)
+fn sieve(n) {
+  let flags = [];
+  for i in 0..n { push(flags, true); }
+  let i = 2;
+  while i * i < n {
+    if flags[i] {
+      let j = i * i;
+      while j < n { flags[j] = false; j = j + i; }
+    }
+    i = i + 1;
+  }
+  let c = 0;
+  for k in 2..n { if flags[k] { c = c + 1; } }
+  return c;
+}
+print(sieve(@N@));

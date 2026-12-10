@@ -21,6 +21,8 @@ static const char* const op_layouts[] = {
 #undef X
 };
 
+const char* opcode_name(int op) { return op >= 0 && op < OP_COUNT ? op_names[op] : "?"; }
+
 static void print_const(Chunk* c, int k, FILE* out) {
   Buf b = {0};
   display_value(&b, c->constants.values[k], 0);

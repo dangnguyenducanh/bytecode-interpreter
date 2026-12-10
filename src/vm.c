@@ -86,10 +86,42 @@ int vm_global_slot(ObjString* name) {
   return slot;
 }
 
+#if TARN_STATS
+/* Top opcodes and top opcode pairs of the run, as a share of all executed instructions. */
+static void print_histogram(FILE* f) {
+  uint64_t total = 0;
+  for (int i = 0; i < OP_COUNT; i++) total += vm.op_count[i];
+  if (total == 0) return;
+  fprintf(f, "opcodes executed: %llu\n", (unsigned long long)total);
+  for (int rank = 0; rank < 14; rank++) {
+    int best = -1;
+    for (int i = 0; i < OP_COUNT; i++)
+      if (vm.op_count[i] && (best < 0 || vm.op_count[i] > vm.op_count[best])) best = i;
+    if (best < 0) break;
+    fprintf(f, "  op   %-13s %12llu  %5.1f%%\n", opcode_name(best), (unsigned long long)vm.op_count[best],
+            100.0 * (double)vm.op_count[best] / (double)total);
+    vm.op_count[best] = 0;
+  }
+  for (int rank = 0; rank < 14; rank++) {
+    int ba = -1, bb = -1;
+    for (int a = 0; a < OP_COUNT; a++)
+      for (int b = 0; b < OP_COUNT; b++)
+        if (vm.pair_count[a][b] && (ba < 0 || vm.pair_count[a][b] > vm.pair_count[ba][bb])) ba = a, bb = b;
+    if (ba < 0) break;
+    fprintf(f, "  pair %-13s %-13s %12llu  %5.1f%%\n", opcode_name(ba), opcode_name(bb),
+            (unsigned long long)vm.pair_count[ba][bb], 100.0 * (double)vm.pair_count[ba][bb] / (double)total);
+    vm.pair_count[ba][bb] = 0;
+  }
+}
+#endif
+
 void vm_print_stats(FILE* f) {
   fprintf(f, "gc: %llu collections, %llu bytes freed, %.3f ms; heap now %zu bytes, peak %zu, next gc at %zu\n",
           (unsigned long long)vm.gc_runs, (unsigned long long)vm.gc_freed, (double)vm.gc_ns / 1e6, vm.bytes_allocated,
           vm.max_bytes, vm.next_gc);
+#if TARN_STATS
+  print_histogram(f);
+#endif
 }
 
 /* ------------------------------------------------------------------ errors */
@@ -282,61 +314,81 @@ static InterpretResult run(void) {
   CallFrame* frame = &vm.frames[vm.frame_count - 1];
   uint8_t* ip = frame->ip;
 
-  for (;;) {
+/* Work done before every instruction: step limit (fuzzing), statistics, --trace. */
 #if TARN_STEP_LIMIT
-    if (++vm.steps > vm.max_steps) FAIL("step limit exceeded");
+#define PRELUDE_STEP if (++vm.steps > vm.max_steps) FAIL("step limit exceeded");
+#else
+#define PRELUDE_STEP
+#endif
+#if TARN_STATS
+#define PRELUDE_STATS         \
+  vm.op_count[*ip]++;         \
+  vm.pair_count[vm.prev_op][*ip]++; \
+  vm.prev_op = *ip;
+#else
+#define PRELUDE_STATS
 #endif
 #if TARN_TRACE
-    if (vm.trace) {
-      fprintf(vm.errout, "          ");
-      for (Value* s = vm.stack; s < vm.sp; s++) {
-        Buf b = {0};
-        display_value(&b, *s, 0);
-        fprintf(vm.errout, "[ %.*s ]", (int)b.len, b.p ? b.p : "");
-        buf_free(&b);
-      }
-      fprintf(vm.errout, "\n");
-      disassemble_instruction(&frame->closure->function->chunk, (int)(ip - frame->closure->function->chunk.code),
-                              vm.errout);
-    }
+#define PRELUDE_TRACE                                                                                 \
+  if (vm.trace) {                                                                                     \
+    fprintf(vm.errout, "          ");                                                                 \
+    for (Value* s = vm.stack; s < vm.sp; s++) {                                                       \
+      Buf b = {0};                                                                                    \
+      display_value(&b, *s, 0);                                                                       \
+      fprintf(vm.errout, "[ %.*s ]", (int)b.len, b.p ? b.p : "");                                     \
+      buf_free(&b);                                                                                   \
+    }                                                                                                 \
+    fprintf(vm.errout, "\n");                                                                         \
+    disassemble_instruction(&frame->closure->function->chunk,                                         \
+                            (int)(ip - frame->closure->function->chunk.code), vm.errout);             \
+  }
+#else
+#define PRELUDE_TRACE
 #endif
+#define PRELUDE do { PRELUDE_STEP PRELUDE_STATS PRELUDE_TRACE } while (0)
+
+#define CASE(name) case OP_##name
+#define NEXT() break
+#define DEFAULT_CASE default: FAIL("internal error: bad opcode %d", op);
+  for (;;) {
+    PRELUDE;
     uint8_t op = READ_BYTE();
     switch (op) {
-      case OP_CONST: PUSH(READ_CONST()); break;
-      case OP_NIL: PUSH(NIL_VAL); break;
-      case OP_TRUE: PUSH(BOOL_VAL(true)); break;
-      case OP_FALSE: PUSH(BOOL_VAL(false)); break;
-      case OP_POP: vm.sp--; break;
-      case OP_POPN: vm.sp -= READ_BYTE(); break;
+      CASE(CONST): PUSH(READ_CONST()); NEXT();
+      CASE(NIL): PUSH(NIL_VAL); NEXT();
+      CASE(TRUE): PUSH(BOOL_VAL(true)); NEXT();
+      CASE(FALSE): PUSH(BOOL_VAL(false)); NEXT();
+      CASE(POP): vm.sp--; NEXT();
+      CASE(POPN): vm.sp -= READ_BYTE(); NEXT();
 
-      case OP_GETL: PUSH(frame->slots[READ_BYTE()]); break;
-      case OP_SETL: frame->slots[READ_BYTE()] = PEEK(0); break;
-      case OP_GETG: {
+      CASE(GETL): PUSH(frame->slots[READ_BYTE()]); NEXT();
+      CASE(SETL): frame->slots[READ_BYTE()] = PEEK(0); NEXT();
+      CASE(GETG): {
         uint16_t slot = READ_U16();
         if (IS_UNDEF(vm.globals[slot])) FAIL("undefined variable '%s'", vm.global_names[slot]->chars);
         PUSH(vm.globals[slot]);
-        break;
+        NEXT();
       }
-      case OP_SETG: {
+      CASE(SETG): {
         uint16_t slot = READ_U16();
         if (IS_UNDEF(vm.globals[slot])) FAIL("undefined variable '%s'", vm.global_names[slot]->chars);
         vm.globals[slot] = PEEK(0);
-        break;
+        NEXT();
       }
-      case OP_DEFG: {
+      CASE(DEFG): {
         uint16_t slot = READ_U16();
         vm.globals[slot] = PEEK(0);
         vm.sp--;
-        break;
+        NEXT();
       }
-      case OP_GETU: PUSH(*frame->closure->upvalues[READ_BYTE()]->location); break;
-      case OP_SETU: *frame->closure->upvalues[READ_BYTE()]->location = PEEK(0); break;
-      case OP_CLOSE_UPVAL:
+      CASE(GETU): PUSH(*frame->closure->upvalues[READ_BYTE()]->location); NEXT();
+      CASE(SETU): *frame->closure->upvalues[READ_BYTE()]->location = PEEK(0); NEXT();
+      CASE(CLOSE_UPVAL):
         close_upvalues(vm.sp - 1);
         vm.sp--;
-        break;
+        NEXT();
 
-      case OP_ADD: {
+      CASE(ADD): {
         if (IS_NUM(PEEK(0)) && IS_NUM(PEEK(1))) {
           double b = AS_NUM(POP());
           PEEK(0) = NUM_VAL(AS_NUM(PEEK(0)) + b);
@@ -352,7 +404,7 @@ static InterpretResult run(void) {
         } else {
           FAIL("operands must be two numbers or two strings");
         }
-        break;
+        NEXT();
       }
 #define NUM_BINARY(wrap, expr)                                       \
   do {                                                               \
@@ -361,21 +413,21 @@ static InterpretResult run(void) {
     double a = AS_NUM(PEEK(0));                                      \
     PEEK(0) = wrap(expr);                                            \
   } while (0)
-      case OP_SUB: NUM_BINARY(NUM_VAL, a - b); break;
-      case OP_MUL: NUM_BINARY(NUM_VAL, a * b); break;
-      case OP_LT: NUM_BINARY(BOOL_VAL, a < b); break;
-      case OP_LE: NUM_BINARY(BOOL_VAL, a <= b); break;
-      case OP_GT: NUM_BINARY(BOOL_VAL, a > b); break;
-      case OP_GE: NUM_BINARY(BOOL_VAL, a >= b); break;
-      case OP_DIV: {
+      CASE(SUB): NUM_BINARY(NUM_VAL, a - b); NEXT();
+      CASE(MUL): NUM_BINARY(NUM_VAL, a * b); NEXT();
+      CASE(LT): NUM_BINARY(BOOL_VAL, a < b); NEXT();
+      CASE(LE): NUM_BINARY(BOOL_VAL, a <= b); NEXT();
+      CASE(GT): NUM_BINARY(BOOL_VAL, a > b); NEXT();
+      CASE(GE): NUM_BINARY(BOOL_VAL, a >= b); NEXT();
+      CASE(DIV): {
         if (!IS_NUM(PEEK(0)) || !IS_NUM(PEEK(1))) FAIL("operands must be numbers");
         double b = AS_NUM(PEEK(0));
         if (b == 0) FAIL("division by zero");
         vm.sp--;
         PEEK(0) = NUM_VAL(AS_NUM(PEEK(0)) / b);
-        break;
+        NEXT();
       }
-      case OP_MOD: {
+      CASE(MOD): {
         if (!IS_NUM(PEEK(0)) || !IS_NUM(PEEK(1))) FAIL("operands must be numbers");
         double b = AS_NUM(PEEK(0));
         double a = AS_NUM(PEEK(1));
@@ -383,51 +435,51 @@ static InterpretResult run(void) {
         if (!isfinite(a) || !isfinite(b)) FAIL("operands of '%%' must be finite");
         vm.sp--;
         PEEK(0) = NUM_VAL(fmod(a, b));
-        break;
+        NEXT();
       }
-      case OP_NEG:
+      CASE(NEG):
         if (!IS_NUM(PEEK(0))) FAIL("operand must be a number");
         PEEK(0) = NUM_VAL(-AS_NUM(PEEK(0)));
-        break;
-      case OP_NOT: PEEK(0) = BOOL_VAL(IS_FALSY(PEEK(0))); break;
-      case OP_EQ: {
+        NEXT();
+      CASE(NOT): PEEK(0) = BOOL_VAL(IS_FALSY(PEEK(0))); NEXT();
+      CASE(EQ): {
         Value b = POP();
         PEEK(0) = BOOL_VAL(values_equal(PEEK(0), b));
-        break;
+        NEXT();
       }
-      case OP_NE: {
+      CASE(NE): {
         Value b = POP();
         PEEK(0) = BOOL_VAL(!values_equal(PEEK(0), b));
-        break;
+        NEXT();
       }
 
-      case OP_JMP: {
+      CASE(JMP): {
         uint16_t off = READ_U16();
         ip += off;
-        break;
+        NEXT();
       }
-      case OP_LOOP: {
+      CASE(LOOP): {
         uint16_t off = READ_U16();
         ip -= off;
-        break;
+        NEXT();
       }
-      case OP_JMPF: {
+      CASE(JMPF): {
         uint16_t off = READ_U16();
         if (IS_FALSY(PEEK(0))) ip += off;
-        break;
+        NEXT();
       }
-      case OP_JMPT: {
+      CASE(JMPT): {
         uint16_t off = READ_U16();
         if (!IS_FALSY(PEEK(0))) ip += off;
-        break;
+        NEXT();
       }
-      case OP_JMPF_POP: {
+      CASE(JMPF_POP): {
         uint16_t off = READ_U16();
         Value cond = POP();
         if (IS_FALSY(cond)) ip += off;
-        break;
+        NEXT();
       }
-      case OP_JMPF_UNWIND: {
+      CASE(JMPF_UNWIND): {
         uint8_t k = READ_BYTE();
         uint16_t off = READ_U16();
         Value cond = POP();
@@ -436,26 +488,26 @@ static InterpretResult run(void) {
           vm.sp -= k;
           ip += off;
         }
-        break;
+        NEXT();
       }
 
-      case OP_CALL: {
+      CASE(CALL): {
         int argc = READ_BYTE();
         frame->ip = ip;
         if (!call_value(PEEK(argc), argc)) return INTERPRET_RUNTIME_ERROR;
         REFRESH();
-        break;
+        NEXT();
       }
-      case OP_INVOKE: {
+      CASE(INVOKE): {
         ObjString* name = READ_STRING();
         int argc = READ_BYTE();
         (void)READ_U16(); /* inline-cache slot, unused in the baseline */
         frame->ip = ip;
         if (!invoke(name, argc)) return INTERPRET_RUNTIME_ERROR;
         REFRESH();
-        break;
+        NEXT();
       }
-      case OP_RET: {
+      CASE(RET): {
         Value result = POP();
         close_upvalues(frame->slots);
         vm.frame_count--;
@@ -466,9 +518,9 @@ static InterpretResult run(void) {
         vm.sp = frame->ret_sp;
         PUSH(result);
         REFRESH();
-        break;
+        NEXT();
       }
-      case OP_CLOSURE: {
+      CASE(CLOSURE): {
         ObjFunction* fn = (ObjFunction*)AS_OBJ(READ_CONST());
         ObjClosure* c = new_closure(fn);
         PUSH(OBJ_VAL(c));
@@ -477,10 +529,10 @@ static InterpretResult run(void) {
           uint8_t index = READ_BYTE();
           c->upvalues[i] = is_local ? capture_upvalue(frame->slots + index) : frame->closure->upvalues[index];
         }
-        break;
+        NEXT();
       }
 
-      case OP_REC: {
+      CASE(REC): {
         ObjString* name = READ_STRING();
         int n = READ_U16();
         ObjRecord* r = new_record(name);
@@ -490,15 +542,15 @@ static InterpretResult run(void) {
           table_set(&r->field_index, f, NUM_VAL(i));
           r->nfields = i + 1;
         }
-        break;
+        NEXT();
       }
-      case OP_METHOD: {
+      CASE(METHOD): {
         ObjString* name = READ_STRING();
         table_set(&AS_RECORD(PEEK(1))->methods, name, PEEK(0));
         vm.sp--;
-        break;
+        NEXT();
       }
-      case OP_GETF: {
+      CASE(GETF): {
         ObjString* name = READ_STRING();
         (void)READ_U16();
         if (!IS_INSTANCE(PEEK(0))) FAIL("only record instances have fields");
@@ -507,9 +559,9 @@ static InterpretResult run(void) {
         if (!table_get(&in->record->field_index, name, &idx))
           FAIL("record '%s' has no field '%s'", in->record->name->chars, name->chars);
         PEEK(0) = in->fields[(int)AS_NUM(idx)];
-        break;
+        NEXT();
       }
-      case OP_SETF: {
+      CASE(SETF): {
         ObjString* name = READ_STRING();
         (void)READ_U16();
         if (!IS_INSTANCE(PEEK(1))) FAIL("only record instances have fields");
@@ -520,10 +572,10 @@ static InterpretResult run(void) {
         in->fields[(int)AS_NUM(idx)] = PEEK(0);
         Value v = POP();
         PEEK(0) = v;
-        break;
+        NEXT();
       }
 
-      case OP_LIST: {
+      CASE(LIST): {
         int n = READ_U16();
         ObjList* l = new_list();
         PUSH(OBJ_VAL(l));
@@ -535,9 +587,9 @@ static InterpretResult run(void) {
         }
         vm.sp -= n + 1;
         PUSH(OBJ_VAL(l));
-        break;
+        NEXT();
       }
-      case OP_INDEX: {
+      CASE(INDEX): {
         Value obj = PEEK(1);
         Value idx = PEEK(0);
         if (IS_LIST(obj)) {
@@ -558,9 +610,9 @@ static InterpretResult run(void) {
         } else {
           FAIL("can only index lists and strings");
         }
-        break;
+        NEXT();
       }
-      case OP_INDEX_SET: {
+      CASE(INDEX_SET): {
         Value obj = PEEK(2);
         Value idx = PEEK(1);
         if (IS_LIST(obj)) {
@@ -577,38 +629,38 @@ static InterpretResult run(void) {
         Value v = PEEK(0);
         vm.sp -= 3;
         PUSH(v);
-        break;
+        NEXT();
       }
-      case OP_LEN: PEEK(0) = NUM_VAL((double)AS_LIST(PEEK(0))->count); break;
+      CASE(LEN): PEEK(0) = NUM_VAL((double)AS_LIST(PEEK(0))->count); NEXT();
 
-      case OP_RANGE_CHECK:
+      CASE(RANGE_CHECK):
         if (!IS_NUM(PEEK(0)) || !IS_NUM(PEEK(1))) FAIL("range bounds must be numbers");
-        break;
-      case OP_LIST_CHECK:
+        NEXT();
+      CASE(LIST_CHECK):
         if (!IS_LIST(PEEK(0))) FAIL("can only iterate over lists and ranges");
-        break;
+        NEXT();
 
-      case OP_LEN_EQ: {
+      CASE(LEN_EQ): {
         int n = READ_BYTE();
         PEEK(0) = BOOL_VAL(IS_LIST(PEEK(0)) && AS_LIST(PEEK(0))->count == n);
-        break;
+        NEXT();
       }
-      case OP_LEN_GE: {
+      CASE(LEN_GE): {
         int n = READ_BYTE();
         PEEK(0) = BOOL_VAL(IS_LIST(PEEK(0)) && AS_LIST(PEEK(0))->count >= n);
-        break;
+        NEXT();
       }
-      case OP_INDEXC: {
+      CASE(INDEXC): {
         int i = READ_BYTE();
         PEEK(0) = AS_LIST(PEEK(0))->items[i];
-        break;
+        NEXT();
       }
-      case OP_FIELDC: {
+      CASE(FIELDC): {
         int i = READ_BYTE();
         PEEK(0) = AS_INSTANCE(PEEK(0))->fields[i];
-        break;
+        NEXT();
       }
-      case OP_SLICE: {
+      CASE(SLICE): {
         int n = READ_BYTE();
         ObjList* src = AS_LIST(PEEK(0));
         ObjList* r = new_list();
@@ -622,9 +674,9 @@ static InterpretResult run(void) {
         }
         vm.sp[-2] = vm.sp[-1];
         vm.sp--;
-        break;
+        NEXT();
       }
-      case OP_REC_TEST: {
+      CASE(REC_TEST): {
         int n = READ_BYTE();
         ObjString* name = READ_STRING();
         Value rt = PEEK(0);
@@ -637,11 +689,11 @@ static InterpretResult run(void) {
         bool ok = IS_INSTANCE(v) && AS_INSTANCE(v)->record == r;
         vm.sp -= 2;
         PUSH(BOOL_VAL(ok));
-        break;
+        NEXT();
       }
-      case OP_MATCH_FAIL: FAIL("no match arm matched");
+      CASE(MATCH_FAIL): FAIL("no match arm matched");
 
-      default: FAIL("internal error: bad opcode %d", op);
+      DEFAULT_CASE
     }
   }
 }

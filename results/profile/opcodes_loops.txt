@@ -1,0 +1,31 @@
+# loops, size profile; build/stats/tarn --stats (baseline VM, opcode counts)
+gc: 0 collections, 0 bytes freed, 0.000 ms; heap now 3299 bytes, peak 3299, next gc at 1048576
+opcodes executed: 1896021
+  op   GETL                632104   33.3%
+  op   POP                 270601   14.3%
+  op   CONST               180603    9.5%
+  op   SETL                180300    9.5%
+  op   ADD                 180300    9.5%
+  op   LT                   90601    4.8%
+  op   JMPF_POP             90601    4.8%
+  op   LOOP                 90300    4.8%
+  op   MUL                  90000    4.7%
+  op   MOD                  90000    4.7%
+  op   POPN                   301    0.0%
+  op   RANGE_CHECK            301    0.0%
+  op   GETG                     2    0.0%
+  op   CALL                     2    0.0%
+  pair GETL          GETL                360601   19.0%
+  pair SETL          POP                 180300    9.5%
+  pair ADD           SETL                180300    9.5%
+  pair GETL          LT                   90601    4.8%
+  pair LT            JMPF_POP             90601    4.8%
+  pair GETL          CONST                90600    4.8%
+  pair CONST         ADD                  90300    4.8%
+  pair POP           GETL                 90300    4.8%
+  pair POP           LOOP                 90300    4.8%
+  pair LOOP          GETL                 90300    4.8%
+  pair JMPF_POP      GETL                 90300    4.8%
+  pair CONST         MOD                  90000    4.7%
+  pair POP           POP                  90000    4.7%
+  pair GETL          MUL                  90000    4.7%

@@ -24,7 +24,24 @@ CFLAGS_release = -O2 -DNDEBUG
 CFLAGS_debug   = -O0 -g -DTARN_TRACE=1
 CFLAGS_asan    = -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all
 CFLAGS_cov     = -O0 -g -fprofile-instr-generate -fcoverage-mapping
+# ablation variants (D13): every toggle set explicitly, so they do not depend on the defaults in config.h
+T_OFF = -DTARN_COMPUTED_GOTO=0 -DTARN_NANBOX=0 -DTARN_INLINE_CACHE=0
+CFLAGS_base        = -O2 -DNDEBUG -DTARN_COMPUTED_GOTO=0 -DTARN_NANBOX=0 -DTARN_INLINE_CACHE=0
+CFLAGS_goto        = -O2 -DNDEBUG -DTARN_COMPUTED_GOTO=1 -DTARN_NANBOX=0 -DTARN_INLINE_CACHE=0
+CFLAGS_nanbox      = -O2 -DNDEBUG -DTARN_COMPUTED_GOTO=0 -DTARN_NANBOX=1 -DTARN_INLINE_CACHE=0
+CFLAGS_ic          = -O2 -DNDEBUG -DTARN_COMPUTED_GOTO=0 -DTARN_NANBOX=0 -DTARN_INLINE_CACHE=1
+CFLAGS_goto_nanbox = -O2 -DNDEBUG -DTARN_COMPUTED_GOTO=1 -DTARN_NANBOX=1 -DTARN_INLINE_CACHE=0
+CFLAGS_goto_ic     = -O2 -DNDEBUG -DTARN_COMPUTED_GOTO=1 -DTARN_NANBOX=0 -DTARN_INLINE_CACHE=1
+CFLAGS_nanbox_ic   = -O2 -DNDEBUG -DTARN_COMPUTED_GOTO=0 -DTARN_NANBOX=1 -DTARN_INLINE_CACHE=1
+CFLAGS_all         = -O2 -DNDEBUG -DTARN_COMPUTED_GOTO=1 -DTARN_NANBOX=1 -DTARN_INLINE_CACHE=1
+# asan builds of the value-representation variants (golden suite + unit tests must pass for each)
+CFLAGS_asan_all    = $(CFLAGS_asan) -DTARN_COMPUTED_GOTO=1 -DTARN_NANBOX=1 -DTARN_INLINE_CACHE=1
+CFLAGS_asan_nanbox = $(CFLAGS_asan) -DTARN_NANBOX=1
+CFLAGS_stats       = -O2 -DNDEBUG -DTARN_STATS=1 $(T_OFF)
+CFLAGS_cg         = -O2 -g -DNDEBUG $(T_OFF)
 LDFLAGS_asan   = -fsanitize=address,undefined
+LDFLAGS_asan_all = $(LDFLAGS_asan)
+LDFLAGS_asan_nanbox = $(LDFLAGS_asan)
 LDFLAGS_cov    = -fprofile-instr-generate
 
 .PHONY: help all all-variants test test-golden test-pytest test-c test-asan-stress check bless gen-report \
@@ -45,7 +62,8 @@ build/$(1)/unit: $$(patsubst src/%.c,build/$(1)/obj/%.o,$(SRC)) tests/c/unit.c
 build/$(1)/fmt_c: $$(patsubst src/%.c,build/$(1)/obj/%.o,$(SRC)) tools/fmt_c.c
 	$(CC) $(WARN) $(CFLAGS_$(1)) $(LDFLAGS_$(1)) -Isrc $$^ -o $$@ -lm
 endef
-$(foreach v,release debug asan cov,$(eval $(call VARIANT,$(v))))
+ABL = base goto nanbox ic goto_nanbox goto_ic nanbox_ic all
+$(foreach v,release debug asan cov $(ABL) asan_all asan_nanbox stats cg,$(eval $(call VARIANT,$(v))))
 -include $(wildcard build/*/obj/*.d)
 
 all-variants: build/release/tarn build/debug/tarn build/asan/tarn build/release/unit build/asan/unit build/release/fmt_c

@@ -1,0 +1,30 @@
+# sieve, size profile; callgrind of build/cg/tarn (baseline, -O2 -g); Ir = instructions executed
+--------------------------------------------------------------------------------
+Profile data file './build/profile_cg_sieve.out' (creator: callgrind-3.28.0)
+--------------------------------------------------------------------------------
+I1 cache: 
+D1 cache: 
+LL cache: 
+Timerange: Basic block 0 - 86408570
+Trigger: Program termination
+Profiled target:  ./build/cg/tarn ./build/bench/profile/tarn_sieve.tarn (PID 1318048, part 1)
+Events recorded:  Ir
+Events shown:     Ir
+Event sort order: Ir
+Thresholds:       97
+Include dirs:     
+User annotated:   
+Auto-annotation:  off
+
+--------------------------------------------------------------------------------
+Ir                   
+--------------------------------------------------------------------------------
+417,684,886 (100.0%)  PROGRAM TOTALS
+
+--------------------------------------------------------------------------------
+Ir                    file:function
+--------------------------------------------------------------------------------
+385,373,149 (92.26%)  src/vm.c:vm_interpret [./build/cg/tarn]
+ 14,400,096 ( 3.45%)  src/vm.c:call_value [./build/cg/tarn]
+  7,800,187 ( 1.87%)  src/object.c:list_append [./build/cg/tarn]
+

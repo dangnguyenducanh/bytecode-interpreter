@@ -1,0 +1,63 @@
+# strbuild, size profile; callgrind of build/cg/tarn (baseline, -O2 -g); Ir = instructions executed
+--------------------------------------------------------------------------------
+Profile data file './build/profile_cg_strbuild.out' (creator: callgrind-3.28.0)
+--------------------------------------------------------------------------------
+I1 cache: 
+D1 cache: 
+LL cache: 
+Timerange: Basic block 0 - 65421625
+Trigger: Program termination
+Profiled target:  ./build/cg/tarn ./build/bench/profile/tarn_strbuild.tarn (PID 1316016, part 1)
+Events recorded:  Ir
+Events shown:     Ir
+Event sort order: Ir
+Thresholds:       97
+Include dirs:     
+User annotated:   
+Auto-annotation:  off
+
+--------------------------------------------------------------------------------
+Ir                   
+--------------------------------------------------------------------------------
+406,414,790 (100.0%)  PROGRAM TOTALS
+
+--------------------------------------------------------------------------------
+Ir                    file:function
+--------------------------------------------------------------------------------
+121,512,278 (29.90%)  src/object.c:string_intern [./build/cg/tarn]
+ 69,389,724 (17.07%)  ./stdio-common/./stdio-common/printf_fp.c:__printf_fp_l [/usr/lib/x86_64-linux-gnu/libc.so.6]
+ 46,105,040 (11.34%)  src/vm.c:vm_interpret [./build/cg/tarn]
+ 25,146,508 ( 6.19%)  ./stdio-common/./stdio-common/vfprintf-internal.c:__vfprintf_internal [/usr/lib/x86_64-linux-gnu/libc.so.6]
+ 13,122,575 ( 3.23%)  ./stdio-common/./stdio-common/printf_fp.c:hack_digit [/usr/lib/x86_64-linux-gnu/libc.so.6]
+ 12,280,057 ( 3.02%)  ./math/../sysdeps/ieee754/dbl-64/e_fmod.c:__fmod_finite@GLIBC_2.15 [/usr/lib/x86_64-linux-gnu/libm.so.6]
+ 11,212,434 ( 2.76%)  ./string/../sysdeps/x86_64/multiarch/memmove-vec-unaligned-erms.S:__memcpy_avx_unaligned_erms [/usr/lib/x86_64-linux-gnu/libc.so.6]
+ 11,211,497 ( 2.76%)  ./stdlib/./stdlib/divrem.c:__mpn_divrem [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  9,600,288 ( 2.36%)  src/vm.c:call_value [./build/cg/tarn]
+  5,643,114 ( 1.39%)  ./libio/./libio/vsnprintf.c:__vsnprintf_internal [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  5,100,120 ( 1.25%)  src/object.c:display_value [./build/cg/tarn]
+  4,960,925 ( 1.22%)  src/table.c:table_find_string [./build/cg/tarn]
+  4,752,096 ( 1.17%)  ./libio/./libio/strops.c:_IO_str_init_static_internal [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  4,143,306 ( 1.02%)  src/object.c:copy_string [./build/cg/tarn]
+  3,998,088 ( 0.98%)  src/value.c:fmt_num [./build/cg/tarn]
+  3,762,076 ( 0.93%)  ./string/../sysdeps/x86_64/multiarch/strchr-avx2.S:__strchrnul_avx2 [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  3,450,067 ( 0.85%)  src/builtins.c:n_join [./build/cg/tarn]
+  3,240,072 ( 0.80%)  ./stdlib/../sysdeps/x86_64/rshift.S:__mpn_rshift [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  3,168,064 ( 0.78%)  ./stdio-common/./stdio-common/snprintf.c:snprintf [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  2,700,000 ( 0.66%)  src/builtins.c:n_str [./build/cg/tarn]
+  2,600,165 ( 0.64%)  src/object.c:list_append [./build/cg/tarn]
+  2,591,686 ( 0.64%)  ./malloc/./malloc/malloc.c:_int_malloc [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  2,376,103 ( 0.58%)  ./libio/./libio/genops.c:_IO_setb [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  2,277,076 ( 0.56%)  ./libio/./libio/genops.c:_IO_no_init [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  2,277,071 ( 0.56%)  ./libio/./libio/genops.c:_IO_old_init [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  2,178,044 ( 0.54%)  ./stdlib/../sysdeps/ieee754/dbl-64/dbl2mpn.c:__mpn_extract_double [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  2,079,204 ( 0.51%)  ./stdlib/../sysdeps/x86_64/mul_1.S:__mpn_mul_1 [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  1,908,641 ( 0.47%)  ./string/../sysdeps/x86_64/multiarch/memcmp-avx2-movbe.S:__memcmp_avx2_movbe [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  1,900,000 ( 0.47%)  src/builtins.c:n_push [./build/cg/tarn]
+  1,584,080 ( 0.39%)  ./stdlib/../sysdeps/x86_64/lshift.S:__mpn_lshift [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  1,541,060 ( 0.38%)  ./stdlib/./stdlib/cmp.c:__mpn_cmp [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  1,485,030 ( 0.37%)  ./stdio-common/./stdio-common/printf-parse.h:__vfprintf_internal
+  1,392,930 ( 0.34%)  ./string/../sysdeps/x86_64/multiarch/strlen-avx2.S:__strlen_avx2 [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  1,386,028 ( 0.34%)  ./stdio-common/../libio/libioP.h:__vfprintf_internal
+  1,200,000 ( 0.30%)  ./math/./math/w_fmod_compat.c:fmod [/usr/lib/x86_64-linux-gnu/libm.so.6]
+  1,125,214 ( 0.28%)  src/memory.c:collect_garbage [./build/cg/tarn]
+

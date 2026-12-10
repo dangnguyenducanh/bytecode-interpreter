@@ -56,8 +56,8 @@ def one(seed, a, b, tmp):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("impl_a", choices=sorted(IMPLS))
-    ap.add_argument("impl_b", choices=sorted(IMPLS))
+    ap.add_argument("impl_a")
+    ap.add_argument("impl_b")
     ap.add_argument("--n", type=int, default=1000)
     ap.add_argument("--start", type=int, default=0)
     ap.add_argument("--jobs", type=int, default=2)

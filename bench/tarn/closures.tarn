@@ -1,0 +1,14 @@
+# closures: a counter closure called N1 = @N1@ times, then a chain of 10 composed closures called N2 = @N2@ times
+fn make_counter() { let n = 0; return fn() { n = n + 1; return n; }; }
+fn compose(f, g) { return fn(x) { return f(g(x)); }; }
+fn run(n1, n2) {
+  let c = make_counter();
+  let s = 0;
+  for i in 0..n1 { s = (s + c()) % 1000003; }
+  let inc = fn(x) { return x + 1; };
+  let f = inc;
+  for k in 0..9 { f = compose(f, inc); }
+  for i in 0..n2 { s = (s + f(i)) % 1000003; }
+  return s;
+}
+print(run(@N1@, @N2@));

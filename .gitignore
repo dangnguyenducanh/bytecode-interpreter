@@ -27,3 +27,4 @@ gmon.out
 *.db
 *.swp
 .DS_Store
+results/profile/gprof_*

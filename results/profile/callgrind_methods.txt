@@ -1,0 +1,39 @@
+# methods, size profile; callgrind of build/cg/tarn (baseline, -O2 -g); Ir = instructions executed
+--------------------------------------------------------------------------------
+Profile data file './build/profile_cg_methods.out' (creator: callgrind-3.28.0)
+--------------------------------------------------------------------------------
+I1 cache: 
+D1 cache: 
+LL cache: 
+Timerange: Basic block 0 - 35473096
+Trigger: Program termination
+Profiled target:  ./build/cg/tarn ./build/bench/profile/tarn_methods.tarn (PID 1316955, part 1)
+Events recorded:  Ir
+Events shown:     Ir
+Event sort order: Ir
+Thresholds:       97
+Include dirs:     
+User annotated:   
+Auto-annotation:  off
+
+--------------------------------------------------------------------------------
+Ir                   
+--------------------------------------------------------------------------------
+175,194,059 (100.0%)  PROGRAM TOTALS
+
+--------------------------------------------------------------------------------
+Ir                    file:function
+--------------------------------------------------------------------------------
+103,560,980 (59.11%)  src/vm.c:vm_interpret [./build/cg/tarn]
+ 16,380,564 ( 9.35%)  src/table.c:table_get [./build/cg/tarn]
+ 10,205,041 ( 5.82%)  ./malloc/./malloc/malloc.c:_int_free [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  7,320,218 ( 4.18%)  src/vm.c:call_value [./build/cg/tarn]
+  5,880,098 ( 3.36%)  src/object.c:new_instance [./build/cg/tarn]
+  5,547,762 ( 3.17%)  ./malloc/./malloc/malloc.c:_int_malloc [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  5,192,444 ( 2.96%)  ./malloc/./malloc/malloc.c:malloc [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  4,986,269 ( 2.85%)  src/memory.c:reallocate [./build/cg/tarn]
+  3,361,104 ( 1.92%)  src/object.c:free_object [./build/cg/tarn]
+  3,003,157 ( 1.71%)  ./malloc/./malloc/malloc.c:realloc [/usr/lib/x86_64-linux-gnu/libc.so.6]
+  2,851,800 ( 1.63%)  src/memory.c:reallocate'2 [./build/cg/tarn]
+  2,641,658 ( 1.51%)  ./malloc/./malloc/malloc.c:free [/usr/lib/x86_64-linux-gnu/libc.so.6]
+

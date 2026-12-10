@@ -1,0 +1,31 @@
+# bintrees, size profile; build/stats/tarn --stats (baseline VM, opcode counts)
+gc: 4 collections, 3601408 bytes freed, 0.377 ms; heap now 659127 bytes, peak 1048567, next gc at 1048576
+opcodes executed: 1675802
+  op   GETL                270440   16.1%
+  op   CONST               199530   11.9%
+  op   GETG                199489   11.9%
+  op   CALL                199489   11.9%
+  op   JMPF_POP            134101    8.0%
+  op   NIL                 134081    8.0%
+  op   RET                 132992    7.9%
+  op   EQ                  132990    7.9%
+  op   GETF                131901    7.9%
+  op   ADD                  67602    4.0%
+  op   SUB                  65408    3.9%
+  op   POP                   3318    0.2%
+  op   SETL                  2210    0.1%
+  op   LT                    1108    0.1%
+  pair GETL          CONST               133023    7.9%
+  pair EQ            JMPF_POP            132990    7.9%
+  pair CALL          GETL                132990    7.9%
+  pair GETG          GETL                131904    7.9%
+  pair GETL          GETF                131901    7.9%
+  pair JMPF_POP      CONST                66497    4.0%
+  pair JMPF_POP      GETG                 66496    4.0%
+  pair CONST         EQ                   66495    4.0%
+  pair NIL           EQ                   66495    4.0%
+  pair CALL          RET                  66495    4.0%
+  pair GETF          NIL                  66495    4.0%
+  pair RET           ADD                  66494    4.0%
+  pair CONST         SUB                  65406    3.9%
+  pair SUB           CALL                 65406    3.9%

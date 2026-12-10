@@ -1,0 +1,30 @@
+# fib, size profile; build/stats/tarn --stats (baseline VM, opcode counts)
+gc: 0 collections, 0 bytes freed, 0.000 ms; heap now 3235 bytes, peak 3235, next gc at 1048576
+opcodes executed: 1650544
+  op   GETL                375122   22.7%
+  op   CONST               300098   18.2%
+  op   GETG                150050    9.1%
+  op   CALL                150050    9.1%
+  op   RET                 150050    9.1%
+  op   LT                  150049    9.1%
+  op   JMPF_POP            150049    9.1%
+  op   SUB                 150048    9.1%
+  op   ADD                  75024    4.5%
+  op   NIL                      1    0.0%
+  op   POP                      1    0.0%
+  op   DEFG                     1    0.0%
+  op   CLOSURE                  1    0.0%
+  pair GETL          CONST               300097   18.2%
+  pair CONST         LT                  150049    9.1%
+  pair LT            JMPF_POP            150049    9.1%
+  pair CALL          GETL                150049    9.1%
+  pair CONST         SUB                 150048    9.1%
+  pair GETG          GETL                150048    9.1%
+  pair SUB           CALL                150048    9.1%
+  pair GETL          RET                  75025    4.5%
+  pair JMPF_POP      GETL                 75025    4.5%
+  pair ADD           RET                  75024    4.5%
+  pair JMPF_POP      GETG                 75024    4.5%
+  pair RET           GETG                 75024    4.5%
+  pair RET           ADD                  75024    4.5%
+  pair CONST         CALL                     1    0.0%
